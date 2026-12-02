@@ -104,6 +104,7 @@ for callers composing their own deadlines:
 | `emails.previewClients` | 90 s    | `PREVIEW_EMAIL_CLIENTS_DEFAULT_TIMEOUT_MS` |
 | `emails.auditEmail`     | 65 s    | `AUDIT_EMAIL_DEFAULT_TIMEOUT_MS`           |
 | `content.gif`           | 300 s   | `GIF_DEFAULT_TIMEOUT_MS`                   |
+| `content.animation`     | 800 s\* | `ANIMATION_DEFAULT_TIMEOUT_MS`             |
 | `content.generateImage` | 180 s   | `GENERATE_IMAGE_DEFAULT_TIMEOUT_MS`        |
 | `content.addImage`      | 300 s   | `ADD_IMAGE_DEFAULT_TIMEOUT_MS`             |
 | `content.uploadImage`†  | 120 s   | `IMAGE_UPLOAD_BYTES_DEFAULT_TIMEOUT_MS`    |

@@ -16,6 +16,7 @@ export type PatchAutomationInput = {
   automationVersionId?: string
   stopInFlight?: boolean
   paused?: boolean
+  expectedPausedAt?: number
   expectedBaseVersionId?: string
   expectedBaseDefinitionSha256?: string
 }

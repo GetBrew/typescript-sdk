@@ -6,6 +6,10 @@ import {
   createAddImage,
 } from '../../src/resources/content/add-image'
 import {
+  ANIMATION_DEFAULT_TIMEOUT_MS,
+  createAnimation,
+} from '../../src/resources/content/animation'
+import {
   GENERATE_IMAGE_DEFAULT_TIMEOUT_MS,
   createGenerateImage,
 } from '../../src/resources/content/generate-image'
@@ -110,6 +114,21 @@ const CASES: ReadonlyArray<Case> = [
     call: ({ client, timeoutMs }) =>
       createGif(client)(
         { from: 'prompt', prompt: 'a cat' },
+        withTimeout({ timeoutMs })
+      ),
+  },
+  {
+    name: 'content.animation',
+    defaultMs: ANIMATION_DEFAULT_TIMEOUT_MS,
+    expectedMs: 800_000,
+    call: ({ client, timeoutMs }) =>
+      createAnimation(client)(
+        {
+          title: 'Badge',
+          format: 'email',
+          html: '<div></div>',
+          script: 'export default () => null',
+        },
         withTimeout({ timeoutMs })
       ),
   },
@@ -223,6 +242,7 @@ describe('long-running methods — per-call timeout defaults', () => {
   it('exports every default from the package entry point', () => {
     expect(sdk.ADD_IMAGE_DEFAULT_TIMEOUT_MS).toBe(300_000)
     expect(sdk.GIF_DEFAULT_TIMEOUT_MS).toBe(300_000)
+    expect(sdk.ANIMATION_DEFAULT_TIMEOUT_MS).toBe(800_000)
     expect(sdk.GENERATE_IMAGE_DEFAULT_TIMEOUT_MS).toBe(180_000)
     expect(sdk.IMPORT_EMAIL_DEFAULT_TIMEOUT_MS).toBe(300_000)
     expect(sdk.IMPORT_FIGMA_DEFAULT_TIMEOUT_MS).toBe(800_000)

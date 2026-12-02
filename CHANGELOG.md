@@ -4,6 +4,19 @@
 
 ### Added
 
+- `brew.content.animation({ title, format, html, css?, script, height?, fps?, seed? })`
+  calls `POST /v1/content/animation` and renders an Anime.js v5 scene into a
+  hosted, on-brand animation: `gifUrl` for email, `mp4Url` for the social
+  formats (`square`, `story`, `landscape`), `stillUrl` (the poster frame),
+  `contactSheetUrl` and `sceneUrl`, with the frame size and timing. The same
+  scene for the same brand returns the same URLs. A scene that throws, never
+  ends or cannot fit an email GIF is `422 CONTENT_OPERATION_FAILED` with
+  `param: 'script'`, and no credits are charged. The default deadline is
+  800 s (`ANIMATION_DEFAULT_TIMEOUT_MS`). Exports `ContentAnimationRequest`
+  and `ContentAnimationResponse`.
+- `brew.automations.patch` accepts `expectedPausedAt` with `paused: false`:
+  the resume is refused with `409 AUTOMATION_PAUSE_CHANGED` when the
+  automation was paused again since that pause.
 - `brew.emails.importImage({ imageUrl, title?, subjectLine?, format?, groupId? | groupName? })`
   calls `POST /v1/emails/image` and turns a picture of an email (a
   screenshot or an export) into a new editable design. The picture is split
