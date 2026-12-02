@@ -9,6 +9,12 @@ export type ContentGifRequest = components['schemas']['ContentGifRequest']
 
 export type ContentGifResponse = components['schemas']['ContentGifResponse']
 
+export type ContentAnimationRequest =
+  components['schemas']['ContentAnimationRequest']
+
+export type ContentAnimationResponse =
+  components['schemas']['ContentAnimationResponse']
+
 export type ContentTransformRequest =
   components['schemas']['ContentTransformRequest']
 
