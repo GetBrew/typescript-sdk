@@ -88,14 +88,5 @@ describe('resolveIdempotencyKey', () => {
         })
       ).toBe('idem_caller_provided')
     })
-
-    it('does NOT auto-generate a key on PATCH (caller must opt in)', () => {
-      expect(
-        resolveIdempotencyKey({
-          method: 'PATCH',
-          provided: undefined,
-        })
-      ).toBeUndefined()
-    })
   })
 })

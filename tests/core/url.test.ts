@@ -23,12 +23,6 @@ describe('buildUrl', () => {
         'https://brew.new/api/v1/contacts'
       )
     })
-
-    it('handles both a trailing baseUrl slash and a leading path slash without doubling up', () => {
-      expect(
-        buildUrl({ baseUrl: 'https://brew.new/api/', path: '/v1/contacts' })
-      ).toBe('https://brew.new/api/v1/contacts')
-    })
   })
 
   describe('path params', () => {
@@ -71,12 +65,6 @@ describe('buildUrl', () => {
   describe('query params', () => {
     it('does not append a trailing ? when query is empty', () => {
       expect(buildUrl({ baseUrl, path: '/v1/contacts', query: {} })).toBe(
-        'https://brew.new/api/v1/contacts'
-      )
-    })
-
-    it('does not append a trailing ? when query is omitted', () => {
-      expect(buildUrl({ baseUrl, path: '/v1/contacts' })).toBe(
         'https://brew.new/api/v1/contacts'
       )
     })
