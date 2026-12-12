@@ -4,14 +4,9 @@ import type { BrewRawResponse, RequestOptions } from '../../types'
 
 import type { ContactConsentInput } from './types'
 
-export type UpsertManyContactRow = {
-  readonly email: string
-  readonly firstName?: string
-  readonly lastName?: string
-  readonly subscribed?: boolean
-  readonly customFields?: { readonly [key: string]: unknown }
-  readonly consent?: ContactConsentInput
-}
+import type { UpsertContactInput } from './upsert'
+
+export type UpsertManyContactRow = Omit<UpsertContactInput, 'validate'>
 
 export type UpsertManyContactsInput = {
   readonly contacts: ReadonlyArray<UpsertManyContactRow>

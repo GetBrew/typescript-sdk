@@ -1,3 +1,4 @@
+import { createUpsertManyContacts } from '../../../src/resources/contacts/upsert-many'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
@@ -6,6 +7,22 @@ import { makeTestHttpClient } from '../../helpers/http-client'
 import { server } from '../../msw/server'
 
 describe('contacts.upsert', () => {
+  it('distinguishes cleared names from omitted fields on single and batch writes', async () => {
+    const bodies: Array<unknown> = []
+    server.use(
+      http.post('https://brew.new/api/v1/contacts', async ({ request }) => {
+        bodies.push(await request.json())
+        return HttpResponse.json({})
+      })
+    )
+    const { client } = makeTestHttpClient()
+    const row = { email: 'ada@example.com', firstName: null, lastName: null }
+    const contacts = [row, { email: 'bo@example.com' }]
+    await createUpsertContact(client)(row)
+    await createUpsertManyContacts(client)({ contacts })
+    expect(bodies).toEqual([row, { contacts }])
+  })
+
   it('sends POST /v1/contacts with the contact body and returns the full envelope', async () => {
     let capturedRequest: Request | undefined
     let capturedBody: unknown

@@ -11,6 +11,12 @@ export const EVENTS_GROUP_BY_TOKENS = [
   'link',
   'recipientDomain',
   'unsubscribeReason',
+  'client',
+  'clientKind',
+  'device',
+  'os',
+  'country',
+  'timezone',
 ] as const
 
 type EventsQuery = NonNullable<
