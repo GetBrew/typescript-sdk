@@ -193,5 +193,6 @@ const reasons = await brew.analytics.eventCounts({
 ```
 
 `groupBy` takes `eventType`, `emailId`, `automationId`, `sendId`,
-`source`, `link`, `recipientDomain` or `unsubscribeReason`
+`source`, `link`, `recipientDomain`, `unsubscribeReason`, `client`, `clientKind`,
+`device`, `os`, `country` or `timezone`
 (`EVENTS_GROUP_BY_TOKENS`). A count takes no `cursor` or `limit`.
