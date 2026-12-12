@@ -106,8 +106,11 @@ for callers composing their own deadlines:
 | `content.gif`           | 300 s   | `GIF_DEFAULT_TIMEOUT_MS`                   |
 | `content.animation`     | 800 s\* | `ANIMATION_DEFAULT_TIMEOUT_MS`             |
 | `content.generateImage` | 180 s   | `GENERATE_IMAGE_DEFAULT_TIMEOUT_MS`        |
+| `content.transform`‡    | 300 s   | `TRANSFORM_DEFAULT_TIMEOUT_MS`             |
 | `content.addImage`      | 300 s   | `ADD_IMAGE_DEFAULT_TIMEOUT_MS`             |
 | `content.uploadImage`†  | 120 s   | `IMAGE_UPLOAD_BYTES_DEFAULT_TIMEOUT_MS`    |
+
+‡ The optimize operation keeps the normal client timeout. Other image transforms use the longer default.
 
 † The step that POSTs the file's bytes to `uploadUrl`; the `addImage` step
 gets `addImage`'s own default.
