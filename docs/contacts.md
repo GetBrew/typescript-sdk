@@ -136,7 +136,7 @@ array of clauses combined by the top-level `logic`:
 ```ts
 import type { ContactsFilter } from '@brew.new/sdk'
 
-const filters: ContactsFilter[] = [
+const filters: ReadonlyArray<ContactsFilter> = [
   { field: 'subscribed', operator: 'equals', value: 'true' },
   { field: 'firstName', operator: 'is_not_empty', value: '' },
   { field: 'customFields.plan', operator: 'in', value: 'pro,enterprise' },
@@ -177,7 +177,7 @@ type SearchContactsInput = Readonly<{
 }>
 
 type SearchContactsResponse = {
-  readonly data: ReadonlyArray<Contact>
+  readonly data: ReadonlyArray<ContactSearchRow>
   readonly pagination: {
     readonly limit: number
     readonly cursor: string | null
@@ -368,7 +368,7 @@ type UpsertWarning = {
 type UpsertContactResponse = {
   readonly contact: Contact
   readonly created: boolean
-  readonly fieldsCreated: string[]
+  readonly fieldsCreated: Array<string>
   readonly warnings: ReadonlyArray<UpsertWarning>
 }
 
