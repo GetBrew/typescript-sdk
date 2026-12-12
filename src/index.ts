@@ -327,6 +327,7 @@ export type { ContentResource } from './resources/content/resource'
 export { ADD_IMAGE_DEFAULT_TIMEOUT_MS } from './resources/content/add-image'
 export { ANIMATION_DEFAULT_TIMEOUT_MS } from './resources/content/animation'
 export { GENERATE_IMAGE_DEFAULT_TIMEOUT_MS } from './resources/content/generate-image'
+export { TRANSFORM_DEFAULT_TIMEOUT_MS } from './resources/content/transform'
 export { GIF_DEFAULT_TIMEOUT_MS } from './resources/content/gif'
 export {
   IMAGE_UPLOAD_BYTES_DEFAULT_TIMEOUT_MS,

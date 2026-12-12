@@ -1,3 +1,4 @@
+import { createTransform } from '../../src/resources/content/transform'
 import { describe, expect, it } from 'vitest'
 
 import type { HttpClient, HttpRequestInput } from '../../src/core/http'
@@ -218,6 +219,20 @@ const CASES: ReadonlyArray<Case> = [
 ]
 
 describe('long-running methods — per-call timeout defaults', () => {
+  it('keeps optimize fast and gives provider transforms time to finish', async () => {
+    const calls: Array<HttpRequestInput> = []
+    const transform = createTransform(recordingClient({ calls }))
+    const imageUrl = 'https://example.com/image.png'
+    await transform({ imageUrl, operation: 'optimize' })
+    await transform(
+      { imageUrl, operation: 'remove_background' },
+      { timeoutMs: 5000 }
+    )
+    expect(calls[0]?.defaultTimeoutMs).toBeUndefined()
+    expect(calls[1]?.defaultTimeoutMs).toBe(300_000)
+    expect(calls[1]?.options?.timeoutMs).toBe(5000)
+  })
+
   it.each(CASES)('$name defaults to its own timeout', async (testCase) => {
     const calls: Array<HttpRequestInput> = []
     const client = recordingClient({ calls })
@@ -244,6 +259,7 @@ describe('long-running methods — per-call timeout defaults', () => {
     expect(sdk.GIF_DEFAULT_TIMEOUT_MS).toBe(300_000)
     expect(sdk.ANIMATION_DEFAULT_TIMEOUT_MS).toBe(800_000)
     expect(sdk.GENERATE_IMAGE_DEFAULT_TIMEOUT_MS).toBe(180_000)
+    expect(sdk.TRANSFORM_DEFAULT_TIMEOUT_MS).toBe(300_000)
     expect(sdk.IMPORT_EMAIL_DEFAULT_TIMEOUT_MS).toBe(300_000)
     expect(sdk.IMPORT_FIGMA_DEFAULT_TIMEOUT_MS).toBe(800_000)
     expect(sdk.GENERATE_EMAIL_DEFAULT_TIMEOUT_MS).toBe(240_000)
