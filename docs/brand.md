@@ -21,22 +21,16 @@ manage brands.
 
 ## Shared types
 
-```ts
-type Brand = {
-  readonly brandId: string
-  readonly domain: string
-  readonly status: 'extracting' | 'completed' | 'failed' | 'deleting'
-  readonly ready: boolean
-  readonly createdAt?: string
-  readonly updatedAt?: string
-}
-```
+The SDK exports `Brand` for the base fields and `BrandGetResponse` for the
+full result of `brew.brand.get()`. Both include `ready`, `status` and the
+optional `progress`, `phase` and `error` fields. The `BrandStatus` type covers
+`extracting`, `completed`, `failed` and `deleting`.
 
 ---
 
 ## `get`
 
-Fetch the active brand. Check `ready` before generating or sending — those
+Fetch the active brand. Check `ready` before generating or sending. Those
 paths return `422 BRAND_NOT_READY` until extraction finishes. A deleted,
 unknown, or cross-organization brand returns `404 BRAND_NOT_FOUND`.
 
@@ -44,7 +38,13 @@ unknown, or cross-organization brand returns `404 BRAND_NOT_FOUND`.
 const brand = await brew.brand.get()
 
 if (!brand.ready) {
-  throw new Error(`Brand is still ${brand.status}; try again shortly.`)
+  if (brand.status === 'extracting') {
+    throw new Error('Brand is extracting. Wait and try again.')
+  }
+  if (brand.status === 'deleting') {
+    throw new Error('Brand is being deleted. Choose another brand.')
+  }
+  throw new Error(brand.error ?? 'Check your brand setup in Brew.')
 }
 ```
 
