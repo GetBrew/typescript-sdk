@@ -134,55 +134,27 @@ type Contact = {
 array of clauses combined by the top-level `logic`:
 
 ```ts
-type ContactsFilterClause = {
-  readonly field: string
-  readonly operator: string
-  readonly value?: string | number | boolean | ReadonlyArray<unknown>
-}
+import type { ContactsFilter } from '@brew.new/sdk'
+
+const filters: ReadonlyArray<ContactsFilter> = [
+  { field: 'subscribed', operator: 'equals', value: 'true' },
+  { field: 'firstName', operator: 'is_not_empty', value: '' },
+  { field: 'customFields.plan', operator: 'in', value: 'pro,enterprise' },
+]
+
+const count = await brew.contacts.count({ filters, logic: 'and' })
 ```
 
-Use dotted notation for custom fields (e.g. `'customFields.plan'`).
-The `operator` is one of the operator names the Brew API recognizes:
+Contact search and count require a string `value` on every clause. Send
+`'true'` or `'false'` for booleans and `''` when the operator takes no
+operand. For `in`, `not_in`, `contains_any`, and `not_contains_any`, separate
+values with commas. For `between`, supply two bounds, such as `'10,30'`.
+Saved audience filters use a different format.
 
-| Operator           | Meaning                             |
-| ------------------ | ----------------------------------- |
-| `equals`           | Exact match                         |
-| `not_equals`       | Not an exact match                  |
-| `contains`         | Substring (string fields)           |
-| `not_contains`     | Negated substring                   |
-| `contains_any`     | Contains any of the listed values   |
-| `not_contains_any` | Contains none of the listed values  |
-| `starts_with`      | String starts with value            |
-| `ends_with`        | String ends with value              |
-| `is_empty`         | Field is empty / unset              |
-| `is_not_empty`     | Field has any value                 |
-| `in`               | Value is in the listed set          |
-| `not_in`           | Value is not in the listed set      |
-| `exists`           | Field exists on the contact         |
-| `not_exists`       | Field does not exist on the contact |
-
-```ts
-;[{ field: 'subscribed', operator: 'equals', value: true }]
-
-;[{ field: 'customFields.plan', operator: 'equals', value: 'enterprise' }]
-
-{
-  logic: 'and',
-  filters: [
-    { field: 'subscribed', operator: 'equals', value: true },
-    { field: 'customFields.plan', operator: 'equals', value: 'enterprise' },
-  ],
-}
-```
-
-The filter array travels in the POST body — there is no query-string
-serialization to think about. Pass the clauses, the SDK sends them as-is.
-
-> The SDK does not type-check the operator name (the underlying
-> OpenAPI type leaves `operator` as a `string`), so a typo like `eq`
-> instead of `equals` will compile fine but the server will return a 400. The list above is the source of truth.
-
----
+Use dotted notation for custom fields, such as `'customFields.plan'`.
+The [search contract](../openapi/public-api-v1.yaml) lists the supported
+operators by field type. The SDK accepts a string for `operator`, so a typo
+like `eq` instead of `equals` can compile and still return a 400.
 
 ## `search`
 
@@ -195,8 +167,8 @@ newest-first.
 type SearchContactsInput = Readonly<{
   audienceId?: string
   search?: string
-  filters?: ReadonlyArray<ContactsFilterClause>
-  logic?: 'and' | 'or'
+  filters?: ReadonlyArray<ContactsFilter>
+  logic?: 'and' | 'or' | 'none'
   sort?: string
   order?: 'asc' | 'desc'
   limit?: number
@@ -205,7 +177,7 @@ type SearchContactsInput = Readonly<{
 }>
 
 type SearchContactsResponse = {
-  readonly data: ReadonlyArray<Contact>
+  readonly data: ReadonlyArray<ContactSearchRow>
   readonly pagination: {
     readonly limit: number
     readonly cursor: string | null
@@ -217,18 +189,21 @@ search(input?: SearchContactsInput): Promise<SearchContactsResponse>
 ```
 
 ```ts
-const { data, pagination } = await brew.contacts.search({
+import type { SearchContactsInput } from '@brew.new/sdk'
+
+const query: SearchContactsInput = {
   limit: 100,
   logic: 'and',
   filters: [
-    { field: 'subscribed', operator: 'equals', value: true },
+    { field: 'subscribed', operator: 'equals', value: 'true' },
     { field: 'customFields.plan', operator: 'equals', value: 'enterprise' },
   ],
-})
+}
+const { data, pagination } = await brew.contacts.search(query)
 
 if (pagination.hasMore && pagination.cursor) {
   const next = await brew.contacts.search({
-    limit: 100,
+    ...query,
     cursor: pagination.cursor,
   })
 }
@@ -293,7 +268,7 @@ searchAll(
 
 ```ts
 for await (const contact of brew.contacts.searchAll({
-  filters: [{ field: 'subscribed', operator: 'equals', value: true }],
+  filters: [{ field: 'subscribed', operator: 'equals', value: 'true' }],
 })) {
   console.log(contact.email)
 }
@@ -311,8 +286,8 @@ mode of the search read). Returns the count as a bare `number` (the
 type CountContactsInput = {
   readonly audienceId?: string
   readonly search?: string
-  readonly filters?: ReadonlyArray<ContactsFilterClause>
-  readonly logic?: 'and' | 'or'
+  readonly filters?: ReadonlyArray<ContactsFilter>
+  readonly logic?: 'and' | 'or' | 'none'
 }
 
 count(input?: CountContactsInput): Promise<number>
@@ -363,8 +338,8 @@ absent fields are treated as "leave unchanged" on update.
 ```ts
 type UpsertContactInput = {
   readonly email: string
-  readonly firstName?: string
-  readonly lastName?: string
+  readonly firstName?: string | null
+  readonly lastName?: string | null
   readonly subscribed?: boolean
   readonly customFields?: { readonly [key: string]: unknown }
   readonly consent?: ContactConsentInput
@@ -393,7 +368,7 @@ type UpsertWarning = {
 type UpsertContactResponse = {
   readonly contact: Contact
   readonly created: boolean
-  readonly fieldsCreated: string[]
+  readonly fieldsCreated: Array<string>
   readonly warnings: ReadonlyArray<UpsertWarning>
 }
 
