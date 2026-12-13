@@ -37,6 +37,10 @@ scope.
 
 ## Validate before you write
 
+Use the exact `triggerEventId` returned by `brew.automations.triggers.create`
+or the matching row from `brew.automations.triggers.list()`. IDs have no
+required prefix. Pass the returned string to the SDK without URL encoding.
+
 `dryRun: true` on `create` or `patch` runs the full publish-gate check on
 the graph and writes nothing. It answers an `AutomationDryRunReport`
 instead of the row: `valid`, `blockers[]` (publishing fails while any
@@ -47,7 +51,7 @@ trigger or contact catalog cannot provide) and `nodeCounts`. A literal
 ```ts
 const report = await brew.automations.create({
   name: 'Welcome',
-  triggerEventId: 'tri_signup',
+  triggerEventId,
   nodes,
   connections,
   dryRun: true,
@@ -115,7 +119,7 @@ type OrderCompletedPayload = {
 
 const result = await brew.automations.triggers.fire<OrderCompletedPayload>(
   {
-    triggerEventId: 'tri_8fK2mQ4pLx',
+    triggerEventId,
     payload: {
       email: 'customer@acme.com',
       orderId: 'ord_1042',
@@ -149,7 +153,7 @@ returns `422 NO_PUBLISHED_AUTOMATION`.
 ### Pre-flight with `readiness`
 
 ```ts
-const readiness = await brew.automations.triggers.readiness('tri_8fK2mQ4pLx')
+const readiness = await brew.automations.triggers.readiness(triggerEventId)
 
 if (!readiness.ready) {
   console.log(readiness.blockers)
@@ -277,7 +281,7 @@ linking it to the automations it matched and the runs it started. It moved off
 
 ```ts
 const { data } = await brew.automations.triggerInstances.list({
-  triggerEventId: 'tri_8fK2mQ4pLx',
+  triggerEventId,
 })
 
 const instance = await brew.automations.triggerInstances.get('tin_123')
