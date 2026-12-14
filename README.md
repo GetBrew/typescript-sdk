@@ -21,6 +21,21 @@ npm install @brew.new/sdk
 
 With Bun, run `bun add @brew.new/sdk`.
 
+## Product analytics
+
+Use your public client ID in a browser. Set `requireConsent: true` before initializing if you need to wait for permission.
+
+```ts
+import { createAnalytics } from '@brew.new/sdk/analytics'
+
+const analytics = createAnalytics({
+  clientId: 'brew_client_0123456789abcdef0123456789abcdef',
+})
+analytics.track('project_created', { plan: 'trial' })
+```
+
+[Product analytics](./docs/product-analytics.md) covers automatic events, privacy controls, identity verification and backend tracking with `brew.productEvents`.
+
 ## Quick start
 
 ```ts
