@@ -1,6 +1,28 @@
 # Changelog
 
-## Unreleased
+## 14.1.0
+
+### Added
+
+- [Product analytics](docs/product-analytics.md) with browser autocapture,
+  consent controls, custom events and metadata through `@brew.new/sdk/analytics`
+  or the standalone script. Browser setup uses a public client ID.
+- Use `brew.productEvents` on the server to submit events and batches,
+  identify a visitor or issue a short-lived browser identity token.
+
+## 14.0.0
+
+Upgrade from 13.4.0 by reviewing the GIF response and analytics event type
+changes under [Breaking](#breaking) before updating your dependency.
+
+### Fixed
+
+- Provider-backed `content.transform` operations now allow 300 seconds by
+  default. Local `optimize` keeps the client deadline. Per-request timeouts
+  still take precedence.
+- `analytics.eventCounts` accepts the additional grouping fields `client`,
+  `clientKind`, `device`, `os`, `country`, and `timezone`.
+- Single and batch contact upserts preserve nullable name inputs.
 
 ### Added
 

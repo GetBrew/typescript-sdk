@@ -1,8 +1,9 @@
 export type AttemptSignal = {
   readonly signal: AbortSignal
+  readonly fetchSignal: AbortSignal
   readonly timeoutSignal: AbortSignal
   readonly discard: () => void
-  readonly release?: () => void
+  readonly release: () => void
 }
 
 export function createAttemptSignal({
@@ -12,20 +13,38 @@ export function createAttemptSignal({
   readonly timeoutMs: number
   readonly callerSignal: AbortSignal | undefined
 }): AttemptSignal {
-  const timeoutSignal = AbortSignal.timeout(timeoutMs)
-  const discarded = new AbortController()
-  const combined = anySignal({
-    signals:
-      callerSignal === undefined
-        ? [timeoutSignal, discarded.signal]
-        : [callerSignal, timeoutSignal, discarded.signal],
-  })
+  const deadline = new AbortController()
+  const timeoutSignal = deadline.signal
+  const transport = new AbortController()
+  const combined =
+    callerSignal === undefined
+      ? undefined
+      : anySignal({ signals: [callerSignal, timeoutSignal] })
+  const signal = combined?.signal ?? timeoutSignal
+  const abortFetch = (): void => {
+    transport.abort(signal.reason)
+  }
+  if (signal.aborted) abortFetch()
+  else signal.addEventListener('abort', abortFetch, { once: true })
+  const timer = Number.isFinite(timeoutMs)
+    ? setTimeout(() => {
+        deadline.abort(
+          new DOMException('The operation timed out.', 'TimeoutError')
+        )
+      }, timeoutMs)
+    : undefined
   return {
-    signal: combined.signal,
+    signal,
+    fetchSignal: transport.signal,
     timeoutSignal,
-    ...(combined.release === undefined ? {} : { release: combined.release }),
+    release: () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', abortFetch)
+      combined?.release?.()
+    },
     discard: () => {
-      discarded.abort(
+      clearTimeout(timer)
+      transport.abort(
         new DOMException(
           'The SDK discarded this response to retry the request.',
           'AbortError'
@@ -33,6 +52,29 @@ export function createAttemptSignal({
       )
     },
   }
+}
+
+type AbortRelay = {
+  readonly signal: AbortSignal
+  readonly active: Set<AbortController>
+  readonly forward: () => void
+}
+
+const relays = new WeakMap<AbortSignal, AbortRelay>()
+
+function relayFor(source: AbortSignal): AbortRelay {
+  const existing = relays.get(source)
+  if (existing) return existing
+  const signal =
+    typeof AbortSignal.any === 'function' ? AbortSignal.any([source]) : source
+  const active = new Set<AbortController>()
+  const forward = (): void => {
+    for (const controller of active) controller.abort(signal.reason)
+    active.clear()
+  }
+  const relay = { signal, active, forward }
+  relays.set(source, relay)
+  return relay
 }
 
 export function combineCallerSignals({
@@ -46,10 +88,8 @@ export function combineCallerSignals({
   const present = signals.filter(
     (signal): signal is AbortSignal => signal !== undefined
   )
-  const [first, ...rest] = present
-  if (first === undefined) return { signal: undefined }
-  if (rest.length === 0) return { signal: first }
-  return anySignal({ signals: [first, ...rest] })
+  if (!present.length) return { signal: undefined }
+  return linkSignals({ signals: present })
 }
 
 export function anySignal({
@@ -61,6 +101,14 @@ export function anySignal({
     return { signal: AbortSignal.any([...signals]) }
   }
 
+  return linkSignals({ signals })
+}
+
+function linkSignals({
+  signals,
+}: {
+  readonly signals: ReadonlyArray<AbortSignal>
+}): { readonly signal: AbortSignal; readonly release?: () => void } {
   const controller = new AbortController()
   const alreadyAborted = signals.find((signal) => signal.aborted)
   if (alreadyAborted !== undefined) {
@@ -68,18 +116,20 @@ export function anySignal({
     return { signal: controller.signal }
   }
 
-  const listeners = signals.map((source) => {
-    const onAbort = (): void => {
-      controller.abort(source.reason)
+  const subscriptions = signals.map(relayFor)
+  for (const { signal, active, forward } of subscriptions) {
+    if (active.size === 0) {
+      signal.addEventListener('abort', forward, { once: true })
     }
-    source.addEventListener('abort', onAbort, { once: true })
-    return { source, onAbort }
-  })
+    active.add(controller)
+  }
   return {
     signal: controller.signal,
     release: () => {
-      for (const { source, onAbort } of listeners) {
-        source.removeEventListener('abort', onAbort)
+      for (const { signal, active, forward } of subscriptions) {
+        if (active.delete(controller) && active.size === 0) {
+          signal.removeEventListener('abort', forward)
+        }
       }
     },
   }

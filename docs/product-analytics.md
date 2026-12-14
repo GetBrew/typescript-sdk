@@ -1,6 +1,6 @@
 # Product analytics
 
-Install `@brew.new/sdk@^13.5.0` for the browser and server analytics APIs. Choose **Integrations → Brew Analytics** in Brew. Copy the client ID for your brand and add your app's exact origin. Include the port when developing on localhost. Enable analytics access independently of the embedded canvas.
+Install `@brew.new/sdk@^14.1.0` for the browser and server analytics APIs. Choose **Integrations → Brew Analytics** in Brew. Copy the client ID for your brand and add your app's exact origin. Include the port when developing on localhost. Enable analytics access independently of the embedded canvas.
 
 ## Browser
 
