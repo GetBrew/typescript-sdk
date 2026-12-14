@@ -82,7 +82,7 @@ const { data: matches } = await brew.contacts.search({
 - `BrewApiError` covers non-2xx responses. `BrewTimeoutError` and
   `BrewConnectionError` cover timeouts and connection failures.
 - `timeoutMs` and `signal` cover the whole request, including the response body.
-- Retries use exponential backoff with jitter. POST requests keep
+- Retries use exponential backoff with jitter. Replayable POST requests keep
   the same `Idempotency-Key` across attempts. Check the
   [replay limits](./docs/retries-and-idempotency.md) before retrying a write.
 
