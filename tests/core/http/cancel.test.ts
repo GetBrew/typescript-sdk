@@ -1,8 +1,10 @@
+import { getEventListeners } from 'node:events'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createBrewClient } from '../../../src/client'
 import { BrewApiError } from '../../../src/core/errors'
+import { combineCallerSignals } from '../../../src/core/signals'
 import { makeTestHttpClient } from '../../helpers/http-client'
 import {
   afterHeaders,
@@ -225,6 +227,89 @@ describe('http.request — the caller can cancel at any point', () => {
 })
 
 describe('http.request — client-level signal', () => {
+  it.each(['client', 'request', 'both'])(
+    'detaches completed attempts from %s signals',
+    async (source) => {
+      const lifetime = new AbortController()
+      const request = new AbortController()
+      let observed: AbortSignal | null | undefined
+      const { client } = makeTestHttpClient({
+        configOverrides: {
+          ...(source === 'request' ? {} : { signal: lifetime.signal }),
+          fetch: (_input, init) => {
+            observed = init?.signal
+            return Promise.resolve(Response.json({ data: [] }))
+          },
+        },
+      })
+
+      await client.request({
+        method: 'GET',
+        path: '/v1/contacts',
+        ...(source === 'client' ? {} : { options: { signal: request.signal } }),
+      })
+      lifetime.abort()
+      request.abort()
+
+      expect(observed?.aborted).toBe(false)
+    }
+  )
+
+  it.runIf(typeof AbortSignal.any === 'function')(
+    'shares one abort listener for concurrent calls and detaches it when idle',
+    () => {
+      const lifetime = new AbortController()
+      const bridge = AbortSignal.any([lifetime.signal])
+      const compose = vi.spyOn(AbortSignal, 'any').mockReturnValue(bridge)
+      const subscribe = () =>
+        combineCallerSignals({ signals: [lifetime.signal] })
+      const calls = Array.from({ length: 32 }, subscribe)
+      expect(getEventListeners(bridge, 'abort')).toHaveLength(1)
+      for (const call of calls) call.release?.()
+      expect(getEventListeners(bridge, 'abort')).toHaveLength(0)
+
+      const next = subscribe()
+      expect(compose).toHaveBeenCalledTimes(1)
+      lifetime.abort()
+      expect(next.signal?.reason).toBe(lifetime.signal.reason)
+      for (const call of calls) expect(call.signal?.aborted).toBe(false)
+      next.release?.()
+    }
+  )
+
+  it.runIf(typeof AbortSignal.any === 'function')(
+    'preserves native cancellation for concurrent requests even if a listener stops the abort event',
+    STALL_TEST,
+    async () => {
+      const lifetime = new AbortController()
+      lifetime.signal.addEventListener(
+        'abort',
+        (event) => event.stopImmediatePropagation(),
+        { once: true }
+      )
+      const { client } = makeTestHttpClient({
+        configOverrides: {
+          signal: lifetime.signal,
+          fetch: () => new Promise<Response>(() => {}),
+          timeoutMs: 200,
+          maxRetries: 0,
+        },
+      })
+      const results = Array.from({ length: 32 }, () =>
+        rejectionOf({
+          promise: client.request({ method: 'GET', path: '/v1/contacts' }),
+        })
+      )
+      const listeners = getEventListeners(lifetime.signal, 'abort').length
+      const reason = { closed: true }
+      lifetime.abort(reason)
+
+      for (const error of await Promise.all(results)) expect(error).toBe(reason)
+      expect(listeners).toBe(1)
+      expect(getEventListeners(lifetime.signal, 'abort')).toHaveLength(0)
+    }
+  )
+
   it('cancels every request made through the client', STALL_TEST, async () => {
     const { baseUrl } = await servers.start({ route: stallingBodyRoute })
     const controller = new AbortController()

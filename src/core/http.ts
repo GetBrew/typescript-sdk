@@ -197,6 +197,7 @@ export function createHttpClient(
             headers: exchange.headers,
             body: exchange.body,
             signal: attemptSignal.signal,
+            fetchSignal: attemptSignal.fetchSignal,
           })
 
           if (result.kind === 'success') return result.value
@@ -270,7 +271,7 @@ export function createHttpClient(
             throwReason({ reason: callerSignal.reason })
           }
         } finally {
-          attemptSignal.release?.()
+          attemptSignal.release()
         }
         attempt++
       }
@@ -337,6 +338,7 @@ async function runAttempt<T>({
   headers,
   body,
   signal,
+  fetchSignal,
 }: {
   readonly fetchImpl: BrewFetch
   readonly url: string
@@ -344,12 +346,30 @@ async function runAttempt<T>({
   readonly headers: Headers
   readonly body: string | Blob | null
   readonly signal: AbortSignal
+  readonly fetchSignal: AbortSignal
 }): Promise<AttemptResult<T>> {
   let response: Response
+  let onAbort = (): void => {}
   try {
-    response = await fetchImpl(url, { method, headers, body, signal })
+    signal.throwIfAborted()
+    response = await new Promise<Response>((resolve, reject) => {
+      onAbort = () => reject(normalizeToError(signal.reason))
+      signal.addEventListener('abort', onAbort, { once: true })
+      fetchImpl(url, { method, headers, body, signal: fetchSignal }).then(
+        (received) => {
+          if (signal.aborted) {
+            void cancelBody({ response: received, reason: signal.reason })
+            return
+          }
+          resolve(received)
+        },
+        reject
+      )
+    })
   } catch (error) {
     return { kind: 'transport-failure', error, response: undefined }
+  } finally {
+    signal.removeEventListener('abort', onAbort)
   }
 
   if (!response.ok) {
@@ -550,7 +570,7 @@ function normalizeTimeoutMs({
 }: {
   readonly timeoutMs: number
 }): number {
-  if (timeoutMs === Number.POSITIVE_INFINITY) return MAX_TIMER_MS
+  if (timeoutMs === Number.POSITIVE_INFINITY) return timeoutMs
   return Math.min(Math.floor(timeoutMs), MAX_TIMER_MS)
 }
 

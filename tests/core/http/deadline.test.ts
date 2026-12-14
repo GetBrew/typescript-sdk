@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createBrewClient } from '../../../src/client'
 import {
@@ -200,6 +201,144 @@ describe('http.request — timeoutMs covers the whole attempt', () => {
 })
 
 describe('http.request — a custom fetch that ignores the signal is still bounded', () => {
+  it(
+    'keeps standalone Node alive until timeout and lets it exit after success',
+    STALL_TEST,
+    () => {
+      const script = `
+        import assert from 'node:assert/strict'
+        import { BrewTimeoutError, createBrewClient } from './dist/index.js'
+
+        let calls = 0
+        const brew = createBrewClient({
+          apiKey: 'brew_test',
+          maxRetries: 0,
+          fetch: () => ++calls === 1
+            ? new Promise(() => {})
+            : Promise.resolve(Response.json({ data: [] })),
+        })
+        await assert.rejects(
+          brew.contacts.list({}, { timeoutMs: 50 }),
+          BrewTimeoutError
+        )
+        await brew.contacts.list({}, { timeoutMs: 30_000 })
+        assert.equal(calls, 2)
+      `
+
+      execFileSync(
+        process.execPath,
+        ['--input-type=module', '--eval', script],
+        {
+          cwd: new URL('../../../', import.meta.url),
+          timeout: 3000,
+          stdio: 'pipe',
+        }
+      )
+    }
+  )
+
+  it('skips a write cancelled before dispatch', async () => {
+    const fetch = vi.fn(() =>
+      Promise.resolve(new Response(null, { status: 204 }))
+    )
+    const { client } = makeTestHttpClient({ configOverrides: { fetch } })
+    const signal = AbortSignal.abort('no longer needed')
+
+    await expect(
+      client.request({
+        method: 'POST',
+        path: '/v1/contacts',
+        options: { signal },
+      })
+    ).rejects.toBe(signal.reason)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it(
+    'times out before headers and respects the retry limit',
+    STALL_TEST,
+    async () => {
+      const fetch = vi.fn(() => new Promise<Response>(() => {}))
+      const { client } = makeTestHttpClient({
+        configOverrides: { fetch, timeoutMs: 50, maxRetries: 1 },
+      })
+
+      const error = await rejectionOf({
+        promise: client.request({ method: 'GET', path: '/v1/contacts' }),
+      })
+
+      expect(error).toBeInstanceOf(BrewTimeoutError)
+      expect(error).toMatchObject({ attempts: 2, timeoutMs: 50 })
+      expect(fetch).toHaveBeenCalledTimes(2)
+    }
+  )
+
+  it(
+    'cancels before headers and releases a late response',
+    STALL_TEST,
+    async () => {
+      let respond!: (response: Response) => void
+      const headers = new Promise<Response>((resolve) => {
+        respond = resolve
+      })
+      const fetch = vi.fn(() => headers)
+      const controller = new AbortController()
+      const { client } = makeTestHttpClient({
+        configOverrides: { fetch, signal: controller.signal },
+      })
+
+      const request = client.request({ method: 'GET', path: '/v1/contacts' })
+      controller.abort('shutdown')
+      await expect(request).rejects.toBe(controller.signal.reason)
+      expect(fetch).toHaveBeenCalledTimes(1)
+
+      const cancel = vi.fn()
+      respond(new Response(new ReadableStream({ cancel })))
+      await headers
+      expect(cancel).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  it.each(['deadline', 'caller'])(
+    'honors the %s during a stalled body when a custom fetch stops abort propagation',
+    STALL_TEST,
+    async (source) => {
+      const { baseUrl } = await servers.start({ route: stallingBodyRoute })
+      const controller = new AbortController()
+      const stopPropagation = vi.fn((event: Event) => {
+        event.stopImmediatePropagation()
+      })
+      const tracked = afterHeaders({
+        then: () => {
+          if (source === 'caller') controller.abort('shutdown')
+        },
+      })
+      const { client } = makeTestHttpClient({
+        configOverrides: {
+          baseUrl,
+          maxRetries: 0,
+          timeoutMs: 400,
+          signal: controller.signal,
+          fetch: (input, init) => {
+            init?.signal?.addEventListener('abort', stopPropagation, {
+              once: true,
+            })
+            return tracked.fetch(input, { ...init, signal: null })
+          },
+        },
+      })
+
+      const error = await rejectionOf({
+        promise: client.request({ method: 'GET', path: '/v1/contacts' }),
+      })
+
+      expect(tracked.wereHeadersReceived()).toBe(true)
+      expect(stopPropagation).toHaveBeenCalledOnce()
+      if (source === 'caller') expect(error).toBe('shutdown')
+      else expect(error).toBeInstanceOf(BrewTimeoutError)
+    }
+  )
+
   const ignoringFetch: typeof globalThis.fetch = () =>
     Promise.resolve(
       new Response(
