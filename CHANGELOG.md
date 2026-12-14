@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 14.0.0
+
+Upgrade from 13.4.0 by reviewing the GIF response and analytics event type
+changes under [Breaking](#breaking) before updating your dependency.
+
+### Fixed
+
+- Provider-backed `content.transform` operations now allow 300 seconds by
+  default. Local `optimize` keeps the client deadline. Per-request timeouts
+  still take precedence.
+- `analytics.eventCounts` accepts the additional grouping fields `client`,
+  `clientKind`, `device`, `os`, `country`, and `timezone`.
+- Single and batch contact upserts preserve nullable name inputs.
 
 ### Added
 
