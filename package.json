@@ -1,7 +1,7 @@
 {
   "name": "@brew.new/sdk",
   "version": "14.0.0",
-  "description": "Official TypeScript SDK for the Brew public API.",
+  "description": "Official TypeScript SDK for Brew. Embed the shared email canvas in your app, send campaigns and track clicks with the Brew API.",
   "license": "MIT",
   "author": "Brew",
   "homepage": "https://github.com/GetBrew/typescript-sdk#readme",
@@ -19,6 +19,10 @@
     "typescript",
     "api",
     "contacts",
+    "email",
+    "email-marketing",
+    "email-editor",
+    "ai-agents",
     "marketing"
   ],
   "type": "module",
