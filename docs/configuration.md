@@ -229,9 +229,11 @@ const brew = createBrewClient({
 The custom fetch must satisfy `typeof globalThis.fetch` — i.e., the
 standard Fetch API signature — and should pass `init.signal` through.
 The SDK aborts that signal to enforce `timeoutMs`, to cancel, and to
-close a discarded retry's connection. The SDK bounds the response body
-read itself either way, but a fetch that drops the signal keeps its
-connections open until it closes them on its own.
+close a discarded retry's connection. Even if a custom fetch ignores the
+signal, the SDK stops waiting for headers or body data and cancels any
+response body that arrives late. The underlying request can still run
+while the SDK retries, so forward `init.signal` to release the connection
+promptly.
 
 ## Per-request overrides
 
