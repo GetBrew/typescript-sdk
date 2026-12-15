@@ -60,12 +60,17 @@ export function capture(
   emit: Emit,
   flush: () => void
 ) {
-  const onClick = (e: MouseEvent) => {
-    if (!settings) return
-    const path = e
+  function trackablePath(event: Event) {
+    const path = event
       .composedPath()
       .filter((entry): entry is Element => entry instanceof Element)
     if (path.some((entry) => entry.matches(ignored))) return
+    return path
+  }
+  const onClick = (e: MouseEvent) => {
+    if (!settings) return
+    const path = trackablePath(e)
+    if (!path) return
     const target = path.find((entry) =>
       entry.matches(
         '[data-brew-event]:not(form),a[href],button,[role=button],[role=link]'
@@ -98,8 +103,7 @@ export function capture(
       emit('product.element_clicked', { element: target.tagName.toLowerCase() })
   }
   const onSubmit = (e: SubmitEvent) => {
-    if (!(e.target instanceof HTMLFormElement) || e.target.closest(ignored))
-      return
+    if (!(e.target instanceof HTMLFormElement) || !trackablePath(e)) return
     const custom = e.target.getAttribute('data-brew-event')
     emit(custom && isEventName(custom) ? custom : 'product.form_submitted')
   }

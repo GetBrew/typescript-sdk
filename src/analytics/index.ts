@@ -172,13 +172,14 @@ export function createAnalytics<
     )
       return
     const state = current()
-    if (!state?.sampled || sampleRate === 0) return
+    if (!state) return
     const now = Date.now()
     if (identifyAs && now >= identifyAs.expiresAt) identifyAs = undefined
     if (now - state.last > 10000) {
       state.last = now
       persist(state)
     }
+    if (!state.sampled || sampleRate === 0) return
     try {
       if (!isEventName(event)) throw new TypeError()
       const row: AnalyticsEvent = {

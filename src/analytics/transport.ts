@@ -1,3 +1,4 @@
+import { cancelBody } from '../core/body'
 import { computeBackoff, shouldRetry, type RetryCause } from '../core/retry'
 import { MAX_BATCH_BYTES } from './limits'
 import type { AnalyticsError, AnalyticsEvent } from './types'
@@ -82,7 +83,7 @@ async function deliver(
       status: result.status,
       retryAfterMs: retryAfter(result.headers),
     }
-    await result.body?.cancel()
+    void cancelBody({ response: result })
   } catch (error) {
     cause = { kind: 'connection' }
     if (error instanceof SyntaxError) cause = { kind: 'parse' }

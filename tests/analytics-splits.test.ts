@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest'
-import { createAnalytics, type AnalyticsEvent } from '../src/analytics'
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
+import { HttpResponse } from 'msw'
+import { expect, it, vi } from 'vitest'
+import { createAnalytics } from '../src/analytics'
+import { mockAnalyticsCollector } from './helpers/analytics-collector'
 
 it.each([
   { limit: 20, hasOversizedEvent: true, requests: 15 },
@@ -17,11 +15,8 @@ it.each([
     const accepted: Array<number> = []
     const attempts: Array<number> = []
     const ids = new Set<string>()
-    const fetcher = vi.fn<typeof fetch>((_, init) => {
-      if (typeof init?.body !== 'string') throw new TypeError('Missing body')
-      const { events } = JSON.parse(init.body) as {
-        events: Array<AnalyticsEvent>
-      }
+    const { respond } = mockAnalyticsCollector()
+    respond.mockImplementation(({ events }) => {
       const indices = events.map((event) => {
         const index = Number(event.properties?.index)
         ids.add(index + ':' + event.eventId)
@@ -29,13 +24,10 @@ it.each([
       })
       attempts.push(indices.length)
       if (indices.length > limit || (hasOversizedEvent && indices.includes(0)))
-        return Promise.resolve(
-          new Response('private@example.org', { status: 413 })
-        )
+        return HttpResponse.text('private@example.org', { status: 413 })
       accepted.push(...indices)
-      return Promise.resolve(Response.json({ rejected: 0 }))
+      return HttpResponse.json({ rejected: 0 })
     })
-    vi.stubGlobal('fetch', fetcher)
     const tracker = createAnalytics({
       clientId: 'brew_client_0123456789abcdef0123456789abcdef',
       autocapture: false,

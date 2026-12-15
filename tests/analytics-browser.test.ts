@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
+import { HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createAnalytics, type AnalyticsEvent } from '../src/analytics'
+import { createAnalytics } from '../src/analytics'
+import { mockAnalyticsCollector } from './helpers/analytics-collector'
 
 const clientId = 'brew_client_0123456789abcdef0123456789abcdef'
-const fetcher = vi.fn<typeof fetch>()
+let collector: ReturnType<typeof mockAnalyticsCollector>
 const clients: Array<{ shutdown: () => Promise<void> }> = []
 function events() {
-  return fetcher.mock.calls.flatMap(([, init]) => {
-    if (typeof init?.body !== 'string') throw new TypeError('Expected JSON')
-    return (JSON.parse(init.body) as { events: Array<AnalyticsEvent> }).events
-  })
+  return collector.requests.flatMap((batch) => batch.events)
 }
 function click(selector: string) {
   const target = document.querySelector(selector)!
@@ -26,10 +25,7 @@ beforeEach(() => {
     '',
     '/orders/12345?secret=raw_secret&utm_source=search#private'
   )
-  vi.stubGlobal('fetch', fetcher)
-  fetcher.mockImplementation(() =>
-    Promise.resolve(Response.json({ rejected: 0 }))
-  )
+  collector = mockAnalyticsCollector()
 })
 afterEach(async () => {
   await Promise.all(clients.splice(0).map((client) => client.shutdown()))
@@ -65,17 +61,20 @@ describe('browser product analytics', () => {
       .querySelector('form')!
       .dispatchEvent(new Event('submit', { bubbles: true }))
     await vi.advanceTimersByTimeAsync(5000)
-    expect(fetcher).toHaveBeenCalledTimes(1)
-    const [url, init] = fetcher.mock.calls[0]!
-    expect(url).toBe(
+    expect(collector.requests).toHaveLength(1)
+    const { request, body } = collector.requests[0]!
+    expect(request.url).toBe(
       'https://brew.new/api/collect/v1/events?clientId=' + clientId
     )
-    expect(init).toMatchObject({
+    expect(request).toMatchObject({
       method: 'POST',
       credentials: 'omit',
+      redirect: 'error',
       referrerPolicy: 'no-referrer',
     })
-    expect(init?.body).toContain('"brandId":"brand_a"')
+    expect(request.headers.get('content-type')).toBe('application/json')
+    expect(request.headers.has('authorization')).toBe(false)
+    expect(body).toContain('"brandId":"brand_a"')
     expect(
       JSON.stringify(events().map((row) => [row.context, row.properties]))
     ).not.toMatch(/raw_secret|raw_text|private|ada%40|12345|authorization/i)
@@ -143,14 +142,14 @@ describe('browser product analytics', () => {
     expect(analytics.getAnonymousId()).toBeNull()
     expect(localStorage.length).toBe(0)
     await vi.advanceTimersByTimeAsync(5000)
-    expect(fetcher).not.toHaveBeenCalled()
+    expect(collector.requests).toHaveLength(0)
     analytics.optIn()
     const original = analytics.getAnonymousId()
     analytics.track('revoked')
     analytics.optOut()
     analytics.track('discarded')
     await analytics.flush()
-    expect(fetcher).not.toHaveBeenCalled()
+    expect(collector.requests).toHaveLength(0)
     expect(JSON.stringify(localStorage)).not.toContain(original)
     analytics.optIn()
     expect(analytics.getAnonymousId()).not.toBe(original)
@@ -168,7 +167,7 @@ describe('browser product analytics', () => {
     const reopened = createAnalytics({ clientId })
     clients.push(reopened)
     await reopened.flush()
-    expect(fetcher).not.toHaveBeenCalled()
+    expect(collector.requests).toHaveLength(0)
     reopened.optIn()
     await reopened.shutdown()
     localStorage.clear()
@@ -183,21 +182,17 @@ describe('browser product analytics', () => {
     clients.push(analytics)
     const session = analytics.getSessionId()
     vi.setSystemTime(Date.now() + 31 * 60_000)
-    fetcher.mockImplementationOnce(() =>
-      Promise.resolve(
-        new Response('', { status: 429, headers: { 'retry-after': '1' } })
-      )
+    collector.respond.mockReturnValueOnce(
+      new Response('', { status: 429, headers: { 'retry-after': '1' } })
     )
     for (let i = 0; i < 21; i++) analytics.track('purchase', { index: i })
     await vi.advanceTimersByTimeAsync(999)
-    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(collector.requests).toHaveLength(1)
     expect(events()).toHaveLength(20)
     expect(events()[0]?.sessionId).not.toBe(session)
     await vi.advanceTimersByTimeAsync(5000)
     await analytics.flush()
-    expect(fetcher.mock.calls[0]?.[1]?.body).toBe(
-      fetcher.mock.calls[1]?.[1]?.body
-    )
+    expect(collector.requests[0]?.body).toBe(collector.requests[1]?.body)
     expect(new Set(events().map((row) => row.eventId)).size).toBe(21)
   })
 
@@ -210,16 +205,14 @@ describe('browser product analytics', () => {
     analytics.track('cycle', cyclic)
     analytics.track('oversize', { payload: 'x'.repeat(35000) })
     analytics.track('ok', { nested: { api_key: 'raw_secret', safe: false } })
-    fetcher.mockImplementationOnce(() =>
-      Promise.resolve(
-        Response.json({
-          rejected: 1,
-          results: [{ index: 0, status: 'rejected', code: 'DENIED' }],
-        })
-      )
+    collector.respond.mockReturnValueOnce(
+      Response.json({
+        rejected: 1,
+        results: [{ index: 0, status: 'rejected', code: 'DENIED' }],
+      })
     )
     await analytics.flush()
-    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(collector.requests).toHaveLength(1)
     expect(events()).toHaveLength(1)
     expect(JSON.stringify(events())).not.toContain('raw_secret')
     expect(onError).toHaveBeenCalledTimes(3)
@@ -229,13 +222,13 @@ describe('browser product analytics', () => {
     const analytics = createAnalytics({ clientId })
     window.dispatchEvent(new Event('pagehide'))
     await analytics.shutdown()
-    expect(fetcher.mock.calls[0]?.[1]?.keepalive).toBe(true)
+    expect(collector.requests[0]?.request.keepalive).toBe(true)
     expect(events().at(-1)?.event).toBe('product.page_left')
     expect(Object.getOwnPropertyDescriptor(history, 'pushState')).toEqual(push)
     history.pushState({}, '', '/other')
     analytics.track('ignored')
     await analytics.flush()
-    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(collector.requests).toHaveLength(1)
   })
 
   it('removes private custom data before network, including string values, and honors trait removal in beforeSend', async () => {
@@ -282,27 +275,23 @@ describe('browser product analytics', () => {
     const quiet = createAnalytics({ clientId, brandId: 'b', sampleRate: 0 })
     clients.push(quiet)
     await quiet.flush()
-    expect(fetcher).not.toHaveBeenCalled()
+    expect(collector.requests).toHaveLength(0)
   })
 
   it('never lets an individual encoded batch exceed the limit and reports permanent errors once', async () => {
     const onError = vi.fn()
     const tracker = createAnalytics({ clientId, autocapture: false, onError })
     clients.push(tracker)
-    fetcher.mockImplementation(() =>
-      Promise.resolve(new Response(null, { status: 403 }))
+    collector.respond.mockImplementation(
+      () => new Response(null, { status: 403 })
     )
     for (let i = 0; i < 12; i++)
       tracker.track('large', { size: '界'.repeat(2000) })
     await tracker.flush()
-    expect(fetcher).toHaveBeenCalledTimes(3)
+    expect(collector.requests).toHaveLength(3)
     expect(onError).toHaveBeenCalledTimes(3)
-    for (const [, init] of fetcher.mock.calls) {
-      expect(
-        new TextEncoder().encode(
-          typeof init?.body === 'string' ? init.body : ''
-        ).length
-      ).toBeLessThanOrEqual(32768)
+    for (const { body } of collector.requests) {
+      expect(new TextEncoder().encode(body).length).toBeLessThanOrEqual(32768)
     }
   })
 })
@@ -319,7 +308,7 @@ it('boots an async script from its dataset once, with consent held until explici
   expect(analytics.getAnonymousId()).toBeNull()
   analytics.optIn()
   await analytics.flush()
-  expect(fetcher.mock.calls[0]?.[1]?.body).toContain('"brandId":"brand_b"')
+  expect(collector.requests[0]?.body).toContain('"brandId":"brand_b"')
   delete window.brewAnalytics
 })
 
@@ -394,13 +383,13 @@ it('holds a bounded in-memory queue while offline and resumes on reconnect', asy
   for (let i = 0; i < 201; i++) tracker.track('offline_test', { index: i })
   await vi.advanceTimersByTimeAsync(60_000)
   await tracker.flush()
-  expect(fetcher).not.toHaveBeenCalled()
+  expect(collector.requests).toHaveLength(0)
   expect(onError).toHaveBeenCalledWith({ code: 'QUEUE_FULL' })
   expect(JSON.stringify(localStorage)).not.toContain('offline_test')
   online.mockReturnValue(true)
   window.dispatchEvent(new Event('online'))
   await vi.advanceTimersByTimeAsync(1)
-  expect(fetcher).toHaveBeenCalledTimes(10)
+  expect(collector.requests).toHaveLength(10)
   expect(events().map((row) => row.properties?.index)).toEqual(
     Array.from({ length: 200 }, (_, i) => i)
   )
@@ -419,23 +408,23 @@ it('expires offline data after five minutes and discards pending work on opt-out
   online.mockReturnValue(true)
   window.dispatchEvent(new Event('online'))
   await vi.advanceTimersByTimeAsync(5000)
-  expect(fetcher).not.toHaveBeenCalled()
+  expect(collector.requests).toHaveLength(0)
 })
 
 it('retries the same occurrence on reconnect after going offline mid-request', async () => {
   const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
   const tracker = createAnalytics({ clientId, autocapture: false })
   clients.push(tracker)
-  fetcher.mockImplementationOnce(() => {
+  collector.respond.mockImplementationOnce(() => {
     online.mockReturnValue(false)
-    return Promise.reject(new TypeError('Offline'))
+    return HttpResponse.error()
   })
   tracker.track('retry')
   await tracker.flush()
   online.mockReturnValue(true)
   window.dispatchEvent(new Event('online'))
   await vi.advanceTimersByTimeAsync(1)
-  expect(fetcher).toHaveBeenCalledTimes(2)
+  expect(collector.requests).toHaveLength(2)
   expect(events()[0]?.eventId).toBe(events()[1]?.eventId)
 })
 
@@ -444,14 +433,11 @@ it('splits oversized requests and drops only the refused single event', async ()
   const tracker = createAnalytics({ clientId, autocapture: false, onError })
   clients.push(tracker)
   const ids: Array<Array<string>> = []
-  fetcher.mockImplementation((_, init) => {
-    if (typeof init?.body !== 'string') throw new TypeError('Missing body')
-    const batch = (JSON.parse(init.body) as { events: Array<AnalyticsEvent> })
-      .events
+  collector.respond.mockImplementation(({ events: batch }) => {
     ids.push(batch.map((row) => row.eventId))
     if (batch.some((row) => row.event === 'too_large'))
-      return Promise.resolve(new Response(null, { status: 413 }))
-    return Promise.resolve(Response.json({ rejected: 0 }))
+      return new Response(null, { status: 413 })
+    return Response.json({ rejected: 0 })
   })
   for (const name of ['first', 'second', 'too_large', 'fourth'])
     tracker.track(name)
@@ -512,7 +498,7 @@ it('still clears identifiers when storage failed to save a session', async () =>
   tracker.optOut()
   await tracker.flush()
   expect(JSON.stringify(localStorage)).not.toContain(original)
-  expect(fetcher).not.toHaveBeenCalled()
+  expect(collector.requests).toHaveLength(0)
 })
 
 it('prevents a disabled sample from suppressing a later installation', async () => {
@@ -623,20 +609,25 @@ it('starts a keepalive request for pagehide without awaiting the previous flush'
   const tracker = createAnalytics({ clientId })
   clients.push(tracker)
   let resume: (() => void) | undefined
-  fetcher.mockImplementationOnce(
+  collector.respond.mockImplementationOnce(
     () =>
       new Promise<Response>((resolve) => {
         resume = () => resolve(Response.json({ rejected: 0 }))
       })
   )
   const sending = tracker.flush()
-  tracker.track('outgoing')
-  window.dispatchEvent(new Event('pagehide'))
-  const isImmediate = fetcher.mock.calls.at(1)?.[1]?.keepalive
-  resume?.()
-  await sending
+  try {
+    await vi.advanceTimersByTimeAsync(0)
+    expect(collector.requests[0]?.request.keepalive).toBe(false)
+    tracker.track('outgoing')
+    window.dispatchEvent(new Event('pagehide'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(collector.requests[1]?.request.keepalive).toBe(true)
+  } finally {
+    resume?.()
+    await sending
+  }
   await tracker.flush()
-  expect(isImmediate).toBe(true)
   expect(events().map((row) => row.event)).toEqual([
     'product.session_started',
     'product.page_viewed',
@@ -750,7 +741,7 @@ it('propagates opt-out to active local trackers even when storage is unavailable
   second.track('revoked')
   await second.flush()
   expect(second.getAnonymousId()).toBeNull()
-  expect(fetcher).not.toHaveBeenCalled()
+  expect(collector.requests).toHaveLength(0)
 })
 
 it('rejects oversized nested properties before traversing the entire input', async () => {
@@ -770,6 +761,6 @@ it('rejects oversized nested properties before traversing the entire input', asy
   })
   await tracker.flush()
   expect(visits).toBeLessThan(40)
-  expect(fetcher).not.toHaveBeenCalled()
+  expect(collector.requests).toHaveLength(0)
   expect(onError).toHaveBeenCalledExactlyOnceWith({ code: 'INVALID_EVENT' })
 })
