@@ -1,4 +1,8 @@
 import {
+  createProductEventsResource,
+  type ProductEventsResource,
+} from './resources/product-events/resource'
+import {
   createWebhooksResource,
   type WebhooksResource,
 } from './resources/webhooks/resource'
@@ -108,6 +112,7 @@ export type BrewClient = {
   readonly withBrand: (brandId: string) => BrewClient
   readonly brands: BrandsResource
   readonly analytics: AnalyticsResource
+  readonly productEvents: ProductEventsResource
   readonly apiKeys: ApiKeysResource
   readonly audiences: AudiencesResource
   readonly automations: AutomationsResource
@@ -158,6 +163,7 @@ function buildClient(
     },
     brands: createBrandsResource(organizationHttpClient, config.signal),
     analytics: createAnalyticsResource(httpClient),
+    productEvents: createProductEventsResource(httpClient),
     apiKeys: createApiKeysResource(organizationHttpClient),
     audiences: createAudiencesResource(httpClient),
     automations: createAutomationsResource(httpClient),

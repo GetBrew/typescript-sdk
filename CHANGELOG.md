@@ -1,5 +1,15 @@
 # Changelog
 
+## 14.1.0
+
+### Added
+
+- [Product analytics](docs/product-analytics.md) with browser autocapture,
+  consent controls, custom events and metadata through `@brew.new/sdk/analytics`
+  or the standalone script. Browser setup uses a public client ID.
+- Use `brew.productEvents` on the server to submit events and batches,
+  identify a visitor or issue a short-lived browser identity token.
+
 ## 14.0.0
 
 Upgrade from 13.4.0 by reviewing the GIF response and analytics event type

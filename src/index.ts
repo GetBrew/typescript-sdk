@@ -32,6 +32,7 @@ export type {
   EventRow,
   EventsAnalyticsResponse,
 } from './resources/analytics/types'
+export type * from './resources/product-events/resource'
 export type { ApiKeysResource } from './resources/api-keys/resource'
 export type * from './resources/api-keys/types'
 export type {

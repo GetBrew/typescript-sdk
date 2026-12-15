@@ -1,6 +1,6 @@
 {
   "name": "@brew.new/sdk",
-  "version": "14.0.0",
+  "version": "14.1.0",
   "description": "Official TypeScript SDK for the Brew public API.",
   "license": "MIT",
   "author": "Brew",
@@ -55,6 +55,16 @@
       "require": {
         "types": "./dist/react.d.cts",
         "default": "./dist/react.cjs"
+      }
+    },
+    "./analytics": {
+      "import": {
+        "types": "./dist/analytics.d.ts",
+        "default": "./dist/analytics.js"
+      },
+      "require": {
+        "types": "./dist/analytics.d.cts",
+        "default": "./dist/analytics.cjs"
       }
     }
   },
