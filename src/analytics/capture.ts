@@ -118,12 +118,16 @@ export function capture(
     current = null
     page = undefined
   }
+  function resetPageTiming() {
+    if (!current) return
+    page = pageContext()
+    enteredAt = Date.now()
+  }
   function view() {
     if (!settings || current === location.pathname) return
     leave()
     current = location.pathname
-    page = pageContext()
-    enteredAt = Date.now()
+    resetPageTiming()
     if (settings.pageViews !== false)
       emit('product.page_viewed', undefined, page)
   }
@@ -152,7 +156,7 @@ export function capture(
   window.addEventListener('pageshow', view)
   document.addEventListener('visibilitychange', visibility)
   view()
-  return () => {
+  function dispose() {
     stop?.()
     document.removeEventListener('click', onClick, true)
     document.removeEventListener('submit', onSubmit, true)
@@ -160,4 +164,5 @@ export function capture(
     window.removeEventListener('pageshow', view)
     document.removeEventListener('visibilitychange', visibility)
   }
+  return { resetPageTiming, dispose }
 }

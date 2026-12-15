@@ -34,7 +34,7 @@ const analytics = createAnalytics({
 analytics.track('project_created', { plan: 'trial' })
 ```
 
-[Product analytics](./docs/product-analytics.md) covers automatic events, privacy controls, identity verification and backend tracking with `brew.productEvents`.
+[Product analytics](https://docs.brew.new/sdks/typescript/product-analytics) covers automatic events, privacy controls, identity verification and backend tracking with `brew.productEvents`.
 
 ## Quick start
 

@@ -44,6 +44,9 @@ type Session = {
   last: number
   sampled: boolean
 }
+function hasExpired(session: Session, now: number) {
+  return now - session.last >= ttl || session.last > now
+}
 function sessionFromStorage(value: string | null): Session | undefined {
   if (!value) return
   const data: unknown = JSON.parse(value)
@@ -97,7 +100,7 @@ export function createAnalytics<
     typeof window !== 'undefined' && typeof document !== 'undefined'
   let canPersist = options.persistence !== 'memory'
   let isClosed = false
-  let stop: (() => void) | undefined
+  let observer: ReturnType<typeof capture> | undefined
   let session: Session | undefined
   let accountId: string | undefined
   let identifyAs:
@@ -142,13 +145,14 @@ export function createAnalytics<
       last: now,
       sampled: Math.random() < sampleRate,
     }
+    observer?.resetPageTiming()
     persist(session)
     if (settings && settings.sessions !== false) emit('product.session_started')
   }
   function current() {
     if (!session || isClosed) return
     const now = Date.now()
-    if (now - session.last >= ttl || session.last > now) {
+    if (hasExpired(session, now)) {
       identifyAs = undefined
       startSession(now)
     }
@@ -164,7 +168,7 @@ export function createAnalytics<
       page &&
       event === 'product.page_left' &&
       session &&
-      Date.now() - session.last >= ttl
+      hasExpired(session, Date.now())
     )
       return
     const state = current()
@@ -222,7 +226,7 @@ export function createAnalytics<
       window.addEventListener('storage', syncConsent)
       localListeners.add(syncConsent)
     }
-    stop = capture(settings, emit, () => {
+    observer = capture(settings, emit, () => {
       void transport?.flush(true)
     })
   }
@@ -241,6 +245,7 @@ export function createAnalytics<
         next.anonymousId !== session?.anonymousId ||
         next.sessionId !== session.sessionId
       ) {
+        observer?.resetPageTiming()
         identifyAs = undefined
         shared = {}
       }
@@ -266,8 +271,8 @@ export function createAnalytics<
   function clear() {
     localListeners.delete(syncConsent)
     if (isBrowser) window.removeEventListener('storage', syncConsent)
-    stop?.()
-    stop = undefined
+    observer?.dispose()
+    observer = undefined
     session = undefined
     accountId = undefined
     identifyAs = undefined
@@ -302,7 +307,8 @@ export function createAnalytics<
         report({ code: 'INVALID_EVENT' })
         return
       }
-      if (accountId && accountId !== userId) {
+      if (!accountId) observer?.resetPageTiming()
+      else if (accountId !== userId) {
         reset()
         if (identityToken) {
           report({ code: 'INVALID_EVENT' })

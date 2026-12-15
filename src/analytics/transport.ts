@@ -2,7 +2,12 @@ import { computeBackoff, shouldRetry, type RetryCause } from '../core/retry'
 import { MAX_BATCH_BYTES } from './limits'
 import type { AnalyticsError, AnalyticsEvent } from './types'
 
-type Packet = Readonly<{ payload: string; size: number; expiresAt: number }>
+type Packet = {
+  readonly payload: string
+  readonly size: number
+  readonly expiresAt: number
+  isBatchEnd?: boolean
+}
 type Report = (error: AnalyticsError) => void
 const encoder = new TextEncoder()
 const MAX_BATCH = 20
@@ -154,7 +159,7 @@ export function createTransport(
     window.addEventListener('online', resume, { once: true })
     timer = setTimeout(resume, Math.max(0, first.expiresAt - Date.now()))
   }
-  function drain(keepalive: boolean, max = MAX_BATCH): Promise<void> {
+  function drain(keepalive: boolean): Promise<void> {
     stopWaiting()
     const now = Date.now()
     let expired = 0
@@ -172,9 +177,10 @@ export function createTransport(
     const rows: Array<string> = []
     let bytes = overhead
     for (const next of pending) {
-      if (bytes + next.size > MAX_BATCH_BYTES || rows.length === max) break
+      if (bytes + next.size > MAX_BATCH_BYTES) break
       rows.push(next.payload)
       bytes += next.size
+      if (next.isBatchEnd || rows.length === MAX_BATCH) break
     }
     const packets = pending.splice(0, rows.length)
     inFlight += rows.length
@@ -188,12 +194,17 @@ export function createTransport(
     }).then((outcome) => {
       inFlight -= rows.length
       if (controller.signal.aborted) return
-      if (outcome === 'done') release(packets)
-      else pending.unshift(...packets)
+      if (outcome === 'done') {
+        release(packets)
+      } else {
+        if (outcome === 'split') {
+          packets[Math.ceil(packets.length / 2) - 1]!.isBatchEnd = true
+          packets[packets.length - 1]!.isBatchEnd = true
+        }
+        pending.unshift(...packets)
+      }
       if (outcome === 'offline' && isOffline()) return waitForNetwork()
-      if (outcome === 'split')
-        return drain(keepalive, Math.ceil(rows.length / 2))
-      return drain(keepalive, max)
+      return drain(keepalive)
     })
   }
   async function flush(keepalive = false): Promise<void> {
