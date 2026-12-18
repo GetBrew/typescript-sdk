@@ -787,9 +787,9 @@ The single polymorphic send. The input is a union discriminated by
 - **Campaign send** (omit `test`) — delivers a saved design to a target.
   Provide EXACTLY ONE recipient target — `audienceId` (a saved audience,
   or the string `'all'` to target every contact in the brand) or `to` (a
-  single inline address or an array, max 50). Requires a verified sending
-  `domainId`. Returns when the job is accepted (HTTP 202), not when
-  delivery completes, with `{ status, sendId }`.
+  single inline address or an array, max 50). Choose a verified sending
+  `domainId` or a connected Gmail account using `delivery`. HTTP 202 with
+  `{ status, sendId }` means Brew accepted the job. Delivery is asynchronous.
 
 Both modes require the `sends` scope. A design can be sent unlimited
 times; every campaign call mints a new send. A campaign that would exceed
@@ -809,6 +809,32 @@ const result = await brew.emails.send({
 })
 ```
 
+For a brand in the Gmail pilot, copy the sender connection ID from
+**Integrations → Gmail**. Choose an audience that has opted in to marketing.
+The connected mailbox sets the sender, so omit `domainId` and `from`.
+Gmail supports immediate and scheduled sends. Brew queues each message
+within the mailbox limits. The optional `stopAt` deadline stops new
+submissions when an offer expires. After starting the campaign, poll
+`gmailProgress` to see how many messages Gmail accepted for sending.
+Gmail acceptance doesn't confirm inbox delivery.
+
+```ts
+const campaign = await brew.emails.send({
+  emailId: 'email_123',
+  delivery: { provider: 'gmail', connectionId: 'connection_123' },
+  subject: 'Your subscriber update',
+  audienceId: 'aud_123',
+  scheduledAt: new Date(Date.now() + 3_600_000).toISOString(),
+  stopAt: new Date(Date.now() + 86_400_000).toISOString(),
+})
+
+if ('sendId' in campaign) {
+  const send = await brew.sends.get(campaign.sendId)
+  const queue = send.gmailProgress
+  if (queue) console.log(queue.accepted, queue.remaining, queue.nextAttemptAt)
+}
+```
+
 Test send — discriminate on `test: true`:
 
 ```ts
@@ -823,8 +849,10 @@ const result = await brew.emails.send({
 Poll a campaign send for lifecycle + stats:
 
 ```ts
-const send = await brew.sends.get(result.sendId)
-console.log(send.status, send.stats?.delivered)
+if ('sendId' in result) {
+  const send = await brew.sends.get(result.sendId)
+  console.log(send.status, send.stats?.delivered)
+}
 
 const { data } = await brew.sends.list({ emailId: 'email_123' })
 ```

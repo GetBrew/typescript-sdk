@@ -2,9 +2,18 @@ import { type HttpClient, unwrapResponse } from '../../core/http'
 import type { components } from '../../generated/openapi-types'
 import type { BrewRawResponse, RequestOptions } from '../../types'
 
-type WithTypedPayload<T, TPayload> = T extends { payload?: unknown }
-  ? Omit<T, 'payload'> & { payload?: TPayload }
-  : T
+type SendRequest = components['schemas']['SendEmailRequest']
+type CampaignRequest = Exclude<SendRequest, { test: true }>
+
+type CampaignDelivery =
+  | { domainId: string; delivery?: never; stopAt?: never }
+  | {
+      delivery: NonNullable<CampaignRequest['delivery']>
+      domainId?: never
+      from?: never
+      gradualSend?: never
+      smartSend?: false
+    }
 
 type DefaultSendPayload = {
   [key: string]: components['schemas']['SendPayloadValue']
@@ -12,7 +21,13 @@ type DefaultSendPayload = {
 
 export type SendEmailInput<
   TPayload extends Record<string, unknown> = DefaultSendPayload,
-> = WithTypedPayload<components['schemas']['SendEmailRequest'], TPayload>
+> =
+  | (Omit<Extract<SendRequest, { test: true }>, 'payload'> & {
+      payload?: TPayload
+      delivery?: never
+      stopAt?: never
+    })
+  | (CampaignRequest & CampaignDelivery)
 
 export type SendEmailTestResponse =
   components['schemas']['SendEmailTestResponse']

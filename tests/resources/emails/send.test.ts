@@ -1,14 +1,45 @@
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import {
   createSendEmail,
   type SendEmailCampaignResponse,
+  type SendEmailInput,
 } from '../../../src/resources/emails/send'
 import { makeTestHttpClient } from '../../helpers/http-client'
 import { server } from '../../msw/server'
 
 describe('emails.send', () => {
+  it('queues a Gmail campaign from a connected mailbox with a deadline', async () => {
+    let body: unknown
+    server.use(
+      http.post('https://brew.new/api/v1/sends', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json(
+          {
+            status: 'queued',
+            sendId: 'send_gmail',
+          } satisfies SendEmailCampaignResponse,
+          { status: 202 }
+        )
+      })
+    )
+    const input = {
+      emailId: 'email_123',
+      subject: 'For our subscribers',
+      audienceId: 'aud_123',
+      delivery: { provider: 'gmail', connectionId: 'connection_123' },
+      stopAt: '2099-01-01T00:00:00.000Z',
+    } satisfies SendEmailInput
+    expectTypeOf<
+      typeof input & { domainId: string }
+    >().not.toExtend<SendEmailInput>()
+    const { client } = makeTestHttpClient()
+    const result = await createSendEmail(client)(input)
+    expect(body).toEqual(input)
+    expect(result).toEqual({ status: 'queued', sendId: 'send_gmail' })
+  })
+
   it('sends POST /v1/sends with audience mode and returns the accepted response', async () => {
     let capturedRequest: Request | undefined
     let capturedBody: unknown
