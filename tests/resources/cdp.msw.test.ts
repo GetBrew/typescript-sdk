@@ -495,12 +495,12 @@ describe('CDP resources', () => {
 
     const brew = createClient()
     const queryResult = await brew.query.run({
-      query: { mode: 'count', target: 'contact' },
+      query: { op: 'count', target: 'person' },
     })
     expect(queryResult.result).toEqual({ count: 42 })
 
     const batchResult = await brew.query.batch({
-      queries: [{ id: 'q1', query: { mode: 'count', target: 'contact' } }],
+      queries: [{ id: 'q1', query: { op: 'count', target: 'person' } }],
     })
     expect(batchResult.succeeded).toBe(1)
     expect(batchResult.results).toHaveLength(1)
@@ -559,7 +559,7 @@ describe('CDP resources', () => {
     })
 
     await expect(
-      brew.query.run({ query: { mode: 'count', target: 'contact' } })
+      brew.query.run({ query: { op: 'count', target: 'person' } })
     ).rejects.toMatchObject({ status: 503 })
     expect(attempts).toBe(1)
   })

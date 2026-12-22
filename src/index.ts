@@ -610,6 +610,10 @@ export type {
 } from './resources/payload-contracts/infer'
 export type { PayloadContractsResource } from './resources/payload-contracts/resource'
 export type {
+  CdpDataQuery,
+  CdpFieldPredicate,
+  CdpFilterNode,
+  CdpTimeWindow,
   QueryDataBatchInput,
   QueryDataBatchResponse,
   QueryDataInput,

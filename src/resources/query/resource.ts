@@ -2,6 +2,11 @@ import type { components } from '../../generated/openapi-types'
 import { unwrapResponse, type HttpClient } from '../../core/http'
 import type { BrewRawResponse, RequestOptions } from '../../types'
 
+export type CdpDataQuery = components['schemas']['CdpDataQuery']
+export type CdpFilterNode = components['schemas']['CdpFilterNode']
+export type CdpTimeWindow = components['schemas']['CdpTimeWindow']
+export type CdpFieldPredicate = components['schemas']['CdpFieldPredicate']
+
 export type QueryDataInput = components['schemas']['CdpDataQueryRequest']
 export type QueryDataResponse = components['schemas']['CdpDataQueryResponse']
 
