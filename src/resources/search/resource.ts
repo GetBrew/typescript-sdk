@@ -23,6 +23,7 @@ export function createSearchResource(client: HttpClient) {
       path: '/v1/search',
       body: input,
       idempotency: 'none',
+      defaultMaxRetries: 0,
       ...(options ? { options } : {}),
     })
     return unwrapResponse(response, options)

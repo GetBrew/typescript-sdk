@@ -31,6 +31,7 @@ export function createQueryResource(client: HttpClient) {
       path: '/v1/query',
       body: input,
       idempotency: 'none',
+      defaultMaxRetries: 0,
       ...(options ? { options } : {}),
     })
     return unwrapResponse(response, options)
@@ -53,6 +54,7 @@ export function createQueryResource(client: HttpClient) {
       path: '/v1/query/batch',
       body: input,
       idempotency: 'none',
+      defaultMaxRetries: 0,
       ...(options ? { options } : {}),
     })
     return unwrapResponse(response, options)
@@ -75,6 +77,7 @@ export function createQueryResource(client: HttpClient) {
       path: '/v1/query/funnel',
       body: input,
       idempotency: 'none',
+      defaultMaxRetries: 0,
       ...(options ? { options } : {}),
     })
     return unwrapResponse(response, options)

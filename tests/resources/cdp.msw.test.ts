@@ -533,4 +533,34 @@ describe('CDP resources', () => {
     expect(patched.generation).toBe(2)
     expect(patched.brandTimeZone).toBe('America/New_York')
   })
+
+  it('does not auto-retry keyless POST read routes by default', async () => {
+    let attempts = 0
+    server.use(
+      http.post(`${BASE_URL}/v1/query`, () => {
+        attempts += 1
+        return HttpResponse.json(
+          {
+            error: {
+              code: 'SERVICE_UNAVAILABLE',
+              type: 'service_unavailable',
+              message: 'Temporarily unavailable',
+            },
+          },
+          { status: 503 }
+        )
+      })
+    )
+
+    const brew = createBrewClient({
+      apiKey: 'brew_test_cdp',
+      baseUrl: BASE_URL,
+      maxRetries: 2,
+    })
+
+    await expect(
+      brew.query.run({ query: { mode: 'count', target: 'contact' } })
+    ).rejects.toMatchObject({ status: 503 })
+    expect(attempts).toBe(1)
+  })
 })
