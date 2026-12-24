@@ -71,6 +71,7 @@ export function createEventCounts(client: HttpClient) {
         includeMachineOpens: input.includeMachineOpens,
         groupBy: input.groupBy?.join(','),
         bucket: input.bucket,
+        timeZone: input.timeZone,
       },
       ...(options ? { options } : {}),
     })

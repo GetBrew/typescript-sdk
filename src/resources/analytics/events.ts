@@ -10,10 +10,10 @@ export type { EventsAnalyticsResponse }
 
 export type EventsAnalyticsInput = Omit<
   NonNullable<operations['getEventsAnalytics']['parameters']['query']>,
-  'groupBy' | 'bucket'
+  'groupBy' | 'bucket' | 'timeZone'
 >
 
-const COUNT_ONLY_KEYS = ['groupBy', 'bucket'] as const
+const COUNT_ONLY_KEYS = ['groupBy', 'bucket', 'timeZone'] as const
 
 export function createEventsAnalytics(client: HttpClient) {
   function eventsAnalytics(

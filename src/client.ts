@@ -2,6 +2,10 @@ import {
   createWebhooksResource,
   type WebhooksResource,
 } from './resources/webhooks/resource'
+import {
+  createWebsiteTrackingResource,
+  type WebsiteTrackingResource,
+} from './resources/website-tracking/resource'
 import { resolveConfig } from './core/config'
 import { createHttpClient, type HttpTuning } from './core/http'
 import {
@@ -128,6 +132,7 @@ import {
 
 export type BrewClient = {
   readonly webhooks: WebhooksResource
+  readonly websiteTracking: WebsiteTrackingResource
   readonly canvas: CanvasResource
   readonly withBrand: (brandId: string) => BrewClient
   readonly brands: BrandsResource
@@ -180,6 +185,7 @@ function buildClient(
   return {
     canvas: createCanvasResource(httpClient),
     webhooks: createWebhooksResource(httpClient),
+    websiteTracking: createWebsiteTrackingResource(httpClient),
     withBrand: (brandId: string): BrewClient => {
       if (typeof brandId !== 'string' || brandId.trim() === '') {
         throw new TypeError('withBrand: `brandId` must be a non-empty string')

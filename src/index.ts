@@ -723,3 +723,23 @@ export {
   type BrewWebhookVerificationReason,
   type VerifyWebhookInput,
 } from './resources/webhooks/verify'
+export { WEBSITE_TRACKING_INCLUDE_TOKENS } from './resources/website-tracking/resource'
+export type {
+  CreateWebsiteTrackingRunInput,
+  CreateWebsiteTrackingRunResponse,
+  GetWebsiteTrackingInsightsInput,
+  GetWebsiteTrackingInsightsResponse,
+  GetWebsiteTrackingRunInput,
+  GetWebsiteTrackingRunResponse,
+  ListWebsiteTrackingArtifactsInput,
+  ListWebsiteTrackingArtifactsResponse,
+  ListWebsiteTrackingEmailsInput,
+  ListWebsiteTrackingEmailsResponse,
+  ListWebsiteTrackingRunsInput,
+  ListWebsiteTrackingRunsResponse,
+  SetWebsiteTrackingCollectionInput,
+  WebsiteTrackingActionResponse,
+  WebsiteTrackingIncludeToken,
+  WebsiteTrackingResource,
+  WebsiteTrackingRunActionInput,
+} from './resources/website-tracking/resource'

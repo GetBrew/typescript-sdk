@@ -50,6 +50,37 @@ describe('analytics.eventCounts', () => {
     expect(counts.otherCount).toBe(12)
   })
 
+  it('sends timeZone with bucket and returns the zone the periods start in', async () => {
+    let url: URL | undefined
+    server.use(
+      http.get('https://brew.new/api/v1/analytics/events', ({ request }) => {
+        url = new URL(request.url)
+        return HttpResponse.json({
+          count: 3,
+          groups: [{ key: {}, bucket: '2026-04-07T00:00:00-04:00', count: 3 }],
+          otherCount: 0,
+          timeZone: 'America/New_York',
+          range: {
+            from: '2026-04-07T04:00:00.000Z',
+            to: '2026-04-08T04:00:00.000Z',
+          },
+          truncated: false,
+        })
+      })
+    )
+    const { client } = makeTestHttpClient()
+    const eventCounts = createEventCounts(client)
+
+    const counts = await eventCounts({
+      bucket: 'day',
+      timeZone: 'America/New_York',
+    })
+
+    expect(url?.searchParams.get('timeZone')).toBe('America/New_York')
+    expect(counts.timeZone).toBe('America/New_York')
+    expect(counts.groups[0]?.bucket).toBe('2026-04-07T00:00:00-04:00')
+  })
+
   it('keeps measured, zero and absent recipients in normal and raw replies', async () => {
     const body = {
       count: 11,

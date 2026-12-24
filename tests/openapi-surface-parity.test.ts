@@ -18,6 +18,7 @@ import { INSIGHTS_INCLUDE_TOKENS } from '../src/resources/insights/list'
 import { SENDS_INCLUDE_TOKENS } from '../src/resources/sends/get'
 import { TEMPLATE_GROUP_BY_TOKENS } from '../src/resources/templates/list'
 import { TEMPLATES_INCLUDE_TOKENS } from '../src/resources/templates/get'
+import { WEBSITE_TRACKING_INCLUDE_TOKENS } from '../src/resources/website-tracking/resource'
 
 const ROOT = process.cwd()
 const HTTP_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete'])
@@ -156,6 +157,7 @@ describe('typed include tokens', () => {
     getSend: SENDS_INCLUDE_TOKENS,
     getTemplate: TEMPLATES_INCLUDE_TOKENS,
     getTrigger: TRIGGERS_INCLUDE_TOKENS,
+    getWebsiteTrackingRun: WEBSITE_TRACKING_INCLUDE_TOKENS,
     listEmailComments: EMAIL_COMMENTS_INCLUDE_TOKENS,
     listInsights: INSIGHTS_INCLUDE_TOKENS,
     listContactFields: 'generated',

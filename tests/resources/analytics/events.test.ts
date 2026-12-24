@@ -48,6 +48,7 @@ describe('analytics.events', () => {
   it.each([
     ['groupBy', { eventType: 'delivered', groupBy: 'eventType' }],
     ['bucket', { eventType: 'delivered', bucket: 'day' }],
+    ['timeZone', { eventType: 'delivered', timeZone: 'America/New_York' }],
   ])('refuses %s (a grouped count) before any request', async (key, input) => {
     let requests = 0
     server.use(
