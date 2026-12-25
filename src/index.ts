@@ -255,6 +255,19 @@ export type {
   ChatSummary,
   ListChatsInput,
 } from './resources/chats/types'
+export type {
+  CollectAliasInput,
+  CollectAliasResponse,
+  CollectBatchInput,
+  CollectBatchResponse,
+  CollectGroupInput,
+  CollectGroupResponse,
+  CollectIdentifyInput,
+  CollectIdentifyResponse,
+  CollectResource,
+  CollectTrackInput,
+  CollectTrackResponse,
+} from './resources/collect/resource'
 export type { CountContactsInput } from './resources/contacts/count'
 export type {
   CountContactsByInput,
@@ -292,9 +305,21 @@ export type {
   DeleteManyContactsResponse,
 } from './resources/contacts/delete-many'
 export type {
+  EraseContactInput,
+  EraseContactResponse,
+} from './resources/contacts/erase'
+export type {
+  MergeContactsInput,
+  MergeContactsResponse,
+} from './resources/contacts/merge'
+export type {
   PatchContactInput,
   PatchContactResponse,
 } from './resources/contacts/patch'
+export type {
+  GetContactTimelineInput,
+  GetContactTimelineResponse,
+} from './resources/contacts/timeline'
 export type { ContactsResource } from './resources/contacts/resource'
 export type {
   ContactSearchRow,
@@ -569,10 +594,54 @@ export type {
   NotificationType,
 } from './resources/notifications/types'
 export type {
+  DeleteObjectInput,
+  DeleteObjectResponse,
+  GetObjectInput,
+  GetObjectResponse,
+  ListObjectsInput,
+  ListObjectsResponse,
+  ObjectsResource,
+  UpsertObjectInput,
+  UpsertObjectResponse,
+} from './resources/objects/resource'
+export type {
   InferPayloadContractInput,
   PayloadContractInferResponse,
 } from './resources/payload-contracts/infer'
 export type { PayloadContractsResource } from './resources/payload-contracts/resource'
+export type {
+  CdpDataQuery,
+  CdpFieldPredicate,
+  CdpFilterNode,
+  CdpTimeWindow,
+  QueryDataBatchInput,
+  QueryDataBatchResponse,
+  QueryDataInput,
+  QueryDataResponse,
+  QueryFunnelInput,
+  QueryFunnelResponse,
+  QueryResource,
+} from './resources/query/resource'
+export type {
+  DeleteRelationshipInput,
+  DeleteRelationshipResponse,
+  ListRelationshipsInput,
+  ListRelationshipsResponse,
+  RelationshipsResource,
+  UpsertRelationshipInput,
+  UpsertRelationshipResponse,
+} from './resources/relationships/resource'
+export type {
+  GetSchemaResponse,
+  PatchSchemaInput,
+  PatchSchemaResponse,
+  SchemaResource,
+} from './resources/schema/resource'
+export type {
+  SearchDataInput,
+  SearchDataResponse,
+  SearchResource,
+} from './resources/search/resource'
 export type {
   SendCancelResponse,
   SendCancelStatus,

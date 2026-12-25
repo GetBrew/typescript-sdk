@@ -33,6 +33,10 @@ import {
   createChatsResource,
 } from './resources/chats/resource'
 import {
+  type CollectResource,
+  createCollectResource,
+} from './resources/collect/resource'
+import {
   type ContactsResource,
   createContactsResource,
 } from './resources/contacts/resource'
@@ -77,9 +81,29 @@ import {
   type NotificationsResource,
 } from './resources/notifications/resource'
 import {
+  createObjectsResource,
+  type ObjectsResource,
+} from './resources/objects/resource'
+import {
   createPayloadContractsResource,
   type PayloadContractsResource,
 } from './resources/payload-contracts/resource'
+import {
+  createQueryResource,
+  type QueryResource,
+} from './resources/query/resource'
+import {
+  createRelationshipsResource,
+  type RelationshipsResource,
+} from './resources/relationships/resource'
+import {
+  createSchemaResource,
+  type SchemaResource,
+} from './resources/schema/resource'
+import {
+  createSearchResource,
+  type SearchResource,
+} from './resources/search/resource'
 import {
   createSendsResource,
   type SendsResource,
@@ -113,6 +137,7 @@ export type BrewClient = {
   readonly automations: AutomationsResource
   readonly brand: BrandResource
   readonly chats: ChatsResource
+  readonly collect: CollectResource
   readonly contacts: ContactsResource
   readonly content: ContentResource
   readonly domains: DomainsResource
@@ -124,6 +149,11 @@ export type BrewClient = {
   readonly insights: InsightsResource
   readonly integrations: IntegrationsResource
   readonly notifications: NotificationsResource
+  readonly objects: ObjectsResource
+  readonly query: QueryResource
+  readonly relationships: RelationshipsResource
+  readonly schema: SchemaResource
+  readonly search: SearchResource
   readonly sends: SendsResource
   readonly templates: TemplatesResource
   readonly flows: FlowsResource
@@ -163,6 +193,7 @@ function buildClient(
     automations: createAutomationsResource(httpClient),
     brand: createBrandResource(httpClient),
     chats: createChatsResource(httpClient),
+    collect: createCollectResource(httpClient),
     contacts: createContactsResource(httpClient),
     content: createContentResource(httpClient),
     domains: createDomainsResource(httpClient),
@@ -174,6 +205,11 @@ function buildClient(
     insights: createInsightsResource(httpClient),
     integrations: createIntegrationsResource(httpClient),
     notifications: createNotificationsResource(httpClient),
+    objects: createObjectsResource(httpClient),
+    query: createQueryResource(httpClient),
+    relationships: createRelationshipsResource(httpClient),
+    schema: createSchemaResource(httpClient),
+    search: createSearchResource(httpClient),
     sends: createSendsResource(httpClient),
     templates: createTemplatesResource(organizationHttpClient),
     flows: createFlowsResource(organizationHttpClient),
