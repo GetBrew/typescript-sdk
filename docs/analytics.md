@@ -165,8 +165,10 @@ for await (const event of brew.analytics.eventsAll({
 ## `eventCounts`
 
 Counts of the email events the same filters list, instead of the rows: per
-one or two fields (`groupBy`), per UTC `day`, `week` or `month` (`bucket`),
-or both. Returns `count`, the largest 200 `groups` (`key` maps each field
+one or two fields (`groupBy`), per `day`, `week` or `month` (`bucket`), or
+both. Periods are UTC unless `timeZone` names an IANA zone such as
+`America/New_York`; then `bucket` is that zone's midnight with its offset, and
+the response names the zone. Returns `count`, the largest 200 `groups` (`key` maps each field
 to its value, `bucket` is the ISO period start), `otherCount` for the rest,
 `range`, and `truncated` with `coveredFrom` when the window held more than
 the newest 20,000 events. `count` counts events, so repeat opens each count.
@@ -185,6 +187,7 @@ const perLink = await brew.analytics.eventCounts({
 const perDay = await brew.analytics.eventCounts({
   groupBy: ['eventType'],
   bucket: 'day',
+  timeZone: 'America/New_York',
 })
 
 const reasons = await brew.analytics.eventCounts({
