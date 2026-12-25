@@ -16,6 +16,13 @@ changes under [Breaking](#breaking) before updating your dependency.
 
 ### Added
 
+- `analytics.eventCounts` accepts `timeZone`, an IANA name such as
+  `America/New_York`, so each `bucket` period follows local midnight instead
+  of UTC. `analytics.events` refuses it, like `groupBy` and `bucket`.
+- `brew.websiteTracking` starts and reads website tracking runs: `createRun`,
+  `listRuns`, `getRun`, `listArtifacts`, `getInsights`, `listEmails`,
+  `retryRun`, `cancelRun`, `setCollection` and `refreshInsights`. See
+  [website tracking](./docs/website-tracking.md).
 - `brew.content.animation({ title, format, html, css?, script, height?, fps?, seed? })`
   calls `POST /v1/content/animation` and renders an Anime.js v5 scene into a
   hosted, on-brand animation: `gifUrl` for email, `mp4Url` for the social
@@ -87,6 +94,8 @@ changes under [Breaking](#breaking) before updating your dependency.
 
 ### Breaking
 
+- Payload contract fields no longer have `pii`. The API removed it
+  (GetBrew/brew-v2#3852); use `secret: true` to keep a value out of logs.
 - `content.gif` `fps` for a `prompt` or `image` source now sets playback
   speed over `frameCount` frames (a loop lasts `frameCount / fps` seconds);
   it used to sample a fixed 5-second clip. `fps: 15` alone now loops in
