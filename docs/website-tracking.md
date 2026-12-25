@@ -6,12 +6,15 @@ screenshots and the emails the site sends afterwards, then turns them into
 insights. Select a brand when you use an organization credential.
 
 ```ts
-const { runs } = await brew.websiteTracking.createRun(
-  { url: 'https://example.com', preset: 'newsletter' },
-  { idempotencyKey: 'example-newsletter-1' }
-)
-const runId = runs[0]?.runId
-if (runId) {
+async function trackNewsletter(siteUrl: string) {
+  const { runs } = await brew.websiteTracking.createRun({
+    url: siteUrl,
+    preset: 'newsletter',
+  })
+  const runId = runs[0]?.runId
+  if (!runId) {
+    return
+  }
   const run = await brew.websiteTracking.getRun({
     runId,
     include: ['timeline', 'emails'],
@@ -19,6 +22,9 @@ if (runId) {
   console.log(run.outcome)
 }
 ```
+
+Pass a site that has a newsletter signup form. A run on a site without one still
+costs credits, and there is nothing to enroll in.
 
 `createRun` returns once the runs are queued. Poll `getRun` until `outcome` is
 `succeeded`, `failed` or `cancelled`. Leave out `include` to get every section.
