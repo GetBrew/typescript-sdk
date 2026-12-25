@@ -1,7 +1,7 @@
 import { unwrapResponse, type HttpClient } from '../../core/http'
+import { resourceMethod } from '../../core/resource-method'
 import type { BrewRawResponse, RequestOptions } from '../../types'
 import type * as T from './types'
-import { webhookMethod } from './method'
 import { verifyWebhook } from './verify'
 
 export function createWebhooksResource(client: HttpClient) {
@@ -57,15 +57,15 @@ export function createWebhooksResource(client: HttpClient) {
   return {
     list,
     verify: verifyWebhook,
-    create: webhookMethod<T.CreateWebhookInput, T.CreateWebhookResponse>(
+    create: resourceMethod<T.CreateWebhookInput, T.CreateWebhookResponse>(
       client,
       (input) => ({ method: 'POST', path: '/v1/webhooks', body: input })
     ),
-    get: webhookMethod<string, T.GetWebhookResponse>(client, (input) => ({
+    get: resourceMethod<string, T.GetWebhookResponse>(client, (input) => ({
       method: 'GET',
       path: `/v1/webhooks/${encodeURIComponent(input)}`,
     })),
-    update: webhookMethod<T.UpdateWebhookInput, T.UpdateWebhookResponse>(
+    update: resourceMethod<T.UpdateWebhookInput, T.UpdateWebhookResponse>(
       client,
       ({ webhookId, ...body }) => ({
         method: 'PATCH',
@@ -73,11 +73,14 @@ export function createWebhooksResource(client: HttpClient) {
         body,
       })
     ),
-    delete: webhookMethod<string, T.DeleteWebhookResponse>(client, (input) => ({
-      method: 'DELETE',
-      path: `/v1/webhooks/${encodeURIComponent(input)}`,
-    })),
-    rotateSecret: webhookMethod<string, T.RotateSecretWebhookResponse>(
+    delete: resourceMethod<string, T.DeleteWebhookResponse>(
+      client,
+      (input) => ({
+        method: 'DELETE',
+        path: `/v1/webhooks/${encodeURIComponent(input)}`,
+      })
+    ),
+    rotateSecret: resourceMethod<string, T.RotateSecretWebhookResponse>(
       client,
       (input) => ({
         method: 'POST',
@@ -85,7 +88,7 @@ export function createWebhooksResource(client: HttpClient) {
         body: {},
       })
     ),
-    events: webhookMethod<T.WebhookEventsInput, T.EventsWebhookResponse>(
+    events: resourceMethod<T.WebhookEventsInput, T.EventsWebhookResponse>(
       client,
       (input) => ({
         method: 'GET',
@@ -93,7 +96,7 @@ export function createWebhooksResource(client: HttpClient) {
         query: { limit: input.limit, cursor: input.cursor },
       })
     ),
-    attempts: webhookMethod<T.WebhookAttemptsInput, T.AttemptsWebhookResponse>(
+    attempts: resourceMethod<T.WebhookAttemptsInput, T.AttemptsWebhookResponse>(
       client,
       (input) => ({
         method: 'GET',
@@ -102,7 +105,7 @@ export function createWebhooksResource(client: HttpClient) {
       })
     ),
     replay,
-    test: webhookMethod<T.WebhookTestInput, T.TestWebhookResponse>(
+    test: resourceMethod<T.WebhookTestInput, T.TestWebhookResponse>(
       client,
       (input) => ({
         method: 'POST',

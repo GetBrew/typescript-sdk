@@ -1,11 +1,7 @@
-import {
-  unwrapResponse,
-  type HttpClient,
-  type HttpRequestInput,
-} from '../../core/http'
-import type { BrewRawResponse, RequestOptions } from '../../types'
+import { unwrapResponse, type HttpClient, type HttpRequestInput } from './http'
+import type { BrewRawResponse, RequestOptions } from '../types'
 
-export function webhookMethod<Input, Output>(
+export function resourceMethod<Input, Output>(
   client: HttpClient,
   request: (input: Input) => Omit<HttpRequestInput, 'options'>
 ) {

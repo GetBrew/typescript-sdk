@@ -214,7 +214,7 @@ function requestLiteral(node: ts.Node): ts.Expression | undefined {
     ts.isArrowFunction(node) &&
     ts.isCallExpression(node.parent) &&
     ts.isIdentifier(node.parent.expression) &&
-    node.parent.expression.text === 'webhookMethod' &&
+    node.parent.expression.text === 'resourceMethod' &&
     node.parent.arguments[1] === node
   ) {
     return ts.isParenthesizedExpression(node.body)
