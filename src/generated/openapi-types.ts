@@ -3603,6 +3603,10 @@ export interface components {
                 clickDirection: "up" | "down" | "steady";
                 countsOnly: boolean;
                 measured: boolean;
+                /** @description Open-count and rate availability; older pulses use measured. */
+                opensMeasured?: boolean;
+                /** @description Click-count and rate availability; older pulses use measured. */
+                clicksMeasured?: boolean;
             } | null;
             report?: {
                 reportId: string;
