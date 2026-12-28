@@ -19,6 +19,9 @@ changes under [Breaking](#breaking) before updating your dependency.
 - `analytics.eventCounts` accepts `timeZone`, an IANA name such as
   `America/New_York`, so each `bucket` period follows local midnight instead
   of UTC. `analytics.events` refuses it, like `groupBy` and `bucket`.
+- Import `assetReport.warnings` codes include `non_responsive_layout`: the
+  imported HTML has fixed pixel widths and no `@media` rules, so it will not
+  adapt to a phone (GetBrew/brew-v2#4054).
 - `brew.websiteTracking` starts and reads website tracking runs: `createRun`,
   `listRuns`, `getRun`, `listArtifacts`, `getInsights`, `listEmails`,
   `retryRun`, `cancelRun`, `setCollection` and `refreshInsights`. See
