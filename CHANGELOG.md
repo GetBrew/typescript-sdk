@@ -13,6 +13,9 @@ changes under [Breaking](#breaking) before updating your dependency.
 - `analytics.eventCounts` accepts the additional grouping fields `client`,
   `clientKind`, `device`, `os`, `country`, and `timezone`.
 - Single and batch contact upserts preserve nullable name inputs.
+- `timeoutMs` now covers waiting for headers and reading the body, even when
+  a custom `fetch` ignores `init.signal`. See
+  [configuration](./docs/configuration.md).
 
 ### Added
 
@@ -22,6 +25,15 @@ changes under [Breaking](#breaking) before updating your dependency.
 - Import `assetReport.warnings` codes include `non_responsive_layout`: the
   imported HTML has fixed pixel widths and no `@media` rules, so it will not
   adapt to a phone (GetBrew/brew-v2#4054).
+- Customer data: events, custom objects, relationships and queries.
+  - `brew.collect`: `identify`, `track`, `group`, `alias` and `batch`.
+  - `brew.objects`: `list`, `upsert`, `get` and `delete`.
+  - `brew.relationships`: `list`, `upsert` and `delete`.
+  - `brew.query`: `run`, `batch` and `funnel`. `brew.search.run` searches
+    contacts and custom objects.
+  - `brew.schema`: `get` and `patch`.
+  - `brew.contacts` adds `timeline`, `merge` and `erase`. `merge` absorbs the
+    source contact and `erase` deletes the contact for good.
 - `brew.websiteTracking` starts and reads website tracking runs: `createRun`,
   `listRuns`, `getRun`, `listArtifacts`, `getInsights`, `listEmails`,
   `retryRun`, `cancelRun`, `setCollection` and `refreshInsights`. See
