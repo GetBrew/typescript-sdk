@@ -1,7 +1,7 @@
+import { resourceMethod } from '../../core/resource-method'
 import type { components, operations } from '../../generated/openapi-types'
 import type { HttpClient } from '../../core/http'
 import { serializeInclude } from '../../core/url'
-import { webhookMethod } from '../webhooks/method'
 
 type Schemas = components['schemas']
 type QueryOf<Operation extends keyof operations> = Readonly<
@@ -51,7 +51,7 @@ export type WebsiteTrackingActionResponse =
 
 export function createWebsiteTrackingResource(client: HttpClient) {
   return {
-    createRun: webhookMethod<
+    createRun: resourceMethod<
       CreateWebsiteTrackingRunInput,
       CreateWebsiteTrackingRunResponse
     >(client, (input) => ({
@@ -59,7 +59,7 @@ export function createWebsiteTrackingResource(client: HttpClient) {
       path: '/v1/website-tracking/runs',
       body: input,
     })),
-    listRuns: webhookMethod<
+    listRuns: resourceMethod<
       ListWebsiteTrackingRunsInput,
       ListWebsiteTrackingRunsResponse
     >(client, (input) => ({
@@ -74,7 +74,7 @@ export function createWebsiteTrackingResource(client: HttpClient) {
         cursor: input.cursor,
       },
     })),
-    getRun: webhookMethod<
+    getRun: resourceMethod<
       GetWebsiteTrackingRunInput,
       GetWebsiteTrackingRunResponse
     >(client, (input) => ({
@@ -82,7 +82,7 @@ export function createWebsiteTrackingResource(client: HttpClient) {
       path: `/v1/website-tracking/runs/${encodeURIComponent(input.runId)}`,
       query: { include: serializeInclude({ include: input.include }) },
     })),
-    listArtifacts: webhookMethod<
+    listArtifacts: resourceMethod<
       ListWebsiteTrackingArtifactsInput,
       ListWebsiteTrackingArtifactsResponse
     >(client, (input) => ({
@@ -95,7 +95,7 @@ export function createWebsiteTrackingResource(client: HttpClient) {
         cursor: input.cursor,
       },
     })),
-    getInsights: webhookMethod<
+    getInsights: resourceMethod<
       GetWebsiteTrackingInsightsInput,
       GetWebsiteTrackingInsightsResponse
     >(client, (input) => ({
@@ -103,7 +103,7 @@ export function createWebsiteTrackingResource(client: HttpClient) {
       path: `/v1/website-tracking/runs/${encodeURIComponent(input.runId)}/insights`,
       query: { version: input.version },
     })),
-    listEmails: webhookMethod<
+    listEmails: resourceMethod<
       ListWebsiteTrackingEmailsInput,
       ListWebsiteTrackingEmailsResponse
     >(client, (input) => ({
@@ -111,21 +111,21 @@ export function createWebsiteTrackingResource(client: HttpClient) {
       path: `/v1/website-tracking/runs/${encodeURIComponent(input.runId)}/emails`,
       query: { stage: input.stage, limit: input.limit, cursor: input.cursor },
     })),
-    retryRun: webhookMethod<
+    retryRun: resourceMethod<
       WebsiteTrackingRunActionInput,
       WebsiteTrackingActionResponse
     >(client, (input) => ({
       method: 'POST',
       path: `/v1/website-tracking/runs/${encodeURIComponent(input.runId)}/retry`,
     })),
-    cancelRun: webhookMethod<
+    cancelRun: resourceMethod<
       WebsiteTrackingRunActionInput,
       WebsiteTrackingActionResponse
     >(client, (input) => ({
       method: 'POST',
       path: `/v1/website-tracking/runs/${encodeURIComponent(input.runId)}/cancel`,
     })),
-    setCollection: webhookMethod<
+    setCollection: resourceMethod<
       SetWebsiteTrackingCollectionInput,
       WebsiteTrackingActionResponse
     >(client, (input) => ({
@@ -133,7 +133,7 @@ export function createWebsiteTrackingResource(client: HttpClient) {
       path: `/v1/website-tracking/runs/${encodeURIComponent(input.runId)}/collection`,
       body: { collectionState: input.collectionState },
     })),
-    refreshInsights: webhookMethod<
+    refreshInsights: resourceMethod<
       WebsiteTrackingRunActionInput,
       WebsiteTrackingActionResponse
     >(client, (input) => ({
